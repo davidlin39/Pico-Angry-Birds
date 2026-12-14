@@ -2,107 +2,361 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Pico Angry Birds</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pico de Gallo &middot; ECE 4760</title>
+  <style>
+    /* colors taken from the game: sky, grass, the rooster's comb and beak */
+    :root {
+      --sky: #bfe6f7;
+      --sky-deep: #2f7fb5;
+      --grass: #6cbf4a;
+      --grass-dark: #3f8a32;
+      --comb: #e2483d;
+      --beak: #f4a024;
+      --cream: #fffbf3;
+      --text: #2a2a2a;
+      --muted: #6f6a62;
+      --rule: #ece4d6;
+      --code-bg: #f7f2e8;
+      --round: ui-rounded, "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--cream);
+      font-family: "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    ::selection { background: #ffe28a; }
+
+    /* ---------- header: a strip of sky with grass along the bottom ---------- */
+    .hero {
+      background: var(--sky);
+      border-bottom: 10px solid var(--grass);
+      box-shadow: 0 6px 0 var(--grass-dark);
+    }
+    .hero-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 48px 24px 40px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .hero svg { flex: none; width: 120px; height: 120px; }
+    h1 {
+      font-family: var(--round);
+      font-size: 46px;
+      line-height: 1.1;
+      margin: 0 0 6px;
+      color: #1f3a4d;
+    }
+    .subtitle { font-size: 19px; margin: 0 0 10px; color: #2c4a5e; }
+    .authors { font-size: 15px; margin: 0; color: #4a6577; }
+
+    /* ---------- layout: contents on the left, report on the right ---------- */
+    .page {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 56px 24px 64px;
+      display: grid;
+      grid-template-columns: 190px minmax(0, 720px);
+      gap: 64px;
+    }
+
+    nav {
+      position: sticky;
+      top: 32px;
+      align-self: start;
+      font-size: 14px;
+    }
+    nav h2 {
+      margin: 0 0 10px;
+      padding: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+    nav h2::before { display: none; }
+    nav ul { list-style: none; margin: 0; padding: 0; border-left: 3px solid var(--rule); }
+    nav li { margin: 0; }
+    nav a {
+      display: block;
+      padding: 4px 0 4px 14px;
+      margin-left: -3px;
+      border-left: 3px solid transparent;
+      color: var(--text);
+      text-decoration: none;
+    }
+    nav a:hover { color: var(--comb); border-left-color: var(--comb); }
+
+    @media (max-width: 900px) {
+      .hero-inner { padding: 32px 20px; gap: 18px; }
+      .hero svg { width: 80px; height: 80px; }
+      h1 { font-size: 34px; }
+      .page { display: block; padding-top: 40px; }
+      nav { position: static; margin-bottom: 40px; }
+    }
+
+    /* ---------- headings ---------- */
+    h2, h3 { font-family: var(--round); line-height: 1.3; }
+    h2 { font-size: 27px; margin: 72px 0 18px; color: #1f3a4d; }
+    h2::before {              /* small comb-red dot in front of each section title */
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 12px;
+      border-radius: 50%;
+      background: var(--comb);
+      vertical-align: 0.15em;
+    }
+    main > h2:first-of-type { margin-top: 0; }
+    h3 { font-size: 19px; margin: 36px 0 8px; color: var(--grass-dark); }
+
+    a { color: var(--sky-deep); text-underline-offset: 3px; text-decoration-color: var(--beak); }
+    a:hover { color: var(--comb); }
+
+    /* ---------- figures ---------- */
+    figure { margin: 32px 0; }
+    figure img, figure video, figure iframe {
+      display: block;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+    }
+    figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+
+    /* callout box for key numbers or takeaways */
+    .note {
+      margin: 24px 0;
+      padding: 14px 18px;
+      background: #fff4dc;
+      border-left: 4px solid var(--beak);
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* ---------- tables ---------- */
+    table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; background: #fff; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    th { background: #e8f5e1; color: #2d5e24; font-family: var(--round); }
+
+    /* ---------- code ---------- */
+    code, pre { font-family: ui-monospace, Consolas, "Courier New", monospace; }
+    code { font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+    pre {
+      margin: 24px 0;
+      padding: 16px;
+      background: var(--code-bg);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    /* code dropdowns in the appendix */
+    details { margin: 10px 0; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+    summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 14px;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: "\25B8"; display: inline-block; width: 1.2em; color: var(--beak); }
+    details[open] summary::before { content: "\25BE"; }
+    summary:hover { background: #fff8ea; }
+    details[open] summary { border-bottom: 1px solid var(--rule); }
+    details pre { margin: 0; border-radius: 0; }
+
+    /* grey box standing in for an image that doesn't exist yet */
+    .placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 240px;
+      background: #eaf6fc;
+      border: 2px dashed var(--sky);
+      border-radius: 8px;
+      color: var(--sky-deep);
+      font-size: 14px;
+    }
+
+    /* ---------- footer: grass again ---------- */
+    footer {
+      border-top: 10px solid var(--grass);
+      box-shadow: 0 -6px 0 var(--grass-dark) inset;
+      background: var(--grass-dark);
+      color: #e9f5e3;
+      text-align: center;
+      font-size: 14px;
+      padding: 22px 24px 28px;
+    }
+  </style>
 </head>
 <body>
 
-  <h1>Pico Angry Birds</h1>
-  <p>ECE 4760 Final Project &mdash; [names / netids]</p>
+  <header class="hero">
+    <div class="hero-inner">
+      <!-- the rooster, drawn in SVG so there is no image file to lose -->
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <g stroke="#2a2a2a" stroke-width="2.5" stroke-linejoin="round">
+          <ellipse cx="20" cy="44" rx="15" ry="6" fill="#8b5a2b" transform="rotate(-40 20 44)"/>
+          <ellipse cx="16" cy="56" rx="15" ry="6" fill="#a0673a" transform="rotate(-10 16 56)"/>
+          <ellipse cx="20" cy="68" rx="13" ry="5.5" fill="#8b5a2b" transform="rotate(20 20 68)"/>
+          <circle cx="48" cy="31" r="7" fill="#e2483d"/>
+          <circle cx="57" cy="27" r="8" fill="#e2483d"/>
+          <circle cx="66" cy="31" r="7" fill="#e2483d"/>
+          <ellipse cx="54" cy="60" rx="32" ry="28" fill="#ffffff"/>
+          <ellipse cx="45" cy="67" rx="12" ry="8" fill="#f1ede6"/>
+          <ellipse cx="80" cy="73" rx="4.5" ry="7" fill="#e2483d"/>
+          <polygon points="80,55 96,61 80,67" fill="#f4a024"/>
+          <circle cx="67" cy="52" r="4.5" fill="#2a2a2a" stroke="none"/>
+        </g>
+        <circle cx="68.5" cy="50.5" r="1.4" fill="#fff"/>
+        <line x1="60" y1="43" x2="73" y2="47" stroke="#2a2a2a" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Pico de Gallo</h1>
+        <p class="subtitle">Angry Birds on a Pico, played with with a real slingshot and an angry rooster.</p>
+        <p class="authors">Sophia Chen (sjc364), Stefanie Fan (sf646), David Lin (dl2239) &middot; ECE 4760, Fall 2026</p>
+      </div>
+    </div>
+  </header>
 
-  <h2>Contents</h2>
-  <ul>
-    <li><a href="#intro">Project Introduction</a></li>
-    <li><a href="#high-level">High Level Design</a></li>
-    <li><a href="#design">Program/Hardware Design</a></li>
-    <li><a href="#results">Results</a></li>
-    <li><a href="#conclusions">Conclusions</a></li>
-    <li><a href="#appendix-a">Appendix A: Permissions</a></li>
-    <li><a href="#appendix-code">Appendix B: Code</a></li>
-    <li><a href="#appendix-schematics">Appendix C: Schematics</a></li>
-    <li><a href="#appendix-tasks">Appendix D: Task Breakdown</a></li>
-    <li><a href="#references">References</a></li>
-  </ul>
+<div class="page">
 
-  <!-- ============================================================ -->
-  <h2 id="intro">Project Introduction</h2>
-  <!-- one-sentence sound bite; summary of what you did and why -->
+  <nav>
+    <h2>Contents</h2>
+    <ul>
+      <li><a href="#intro">Introduction</a></li>
+      <li><a href="#high-level">High Level Design</a></li>
+      <li><a href="#design">Program/Hardware Design</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#conclusions">Conclusions</a></li>
+      <li><a href="#appendix-a">Appendix A: Permissions</a></li>
+      <li><a href="#appendix-code">Appendix B: Code</a></li>
+      <li><a href="#appendix-schematics">Appendix C: Schematics</a></li>
+      <li><a href="#appendix-tasks">Appendix D: Task Breakdown</a></li>
+      <li><a href="#references">References</a></li>
+    </ul>
+  </nav>
 
-  <!-- ============================================================ -->
-  <h2 id="high-level">High Level Design</h2>
+  <main>
 
-  <h3>Rationale and Sources</h3>
+    <!-- ============================================================ -->
+    <h2 id="intro">Introduction</h2>
+    <!-- summary of what you did and why -->
 
-  <h3>Background Math</h3>
+    <!-- STYLE PREVIEW: delete this paragraph, note, and figure once real content goes in -->
+    <p>Placeholder text blah blah. Inline code
+      such as <code>physics.c</code> and <a href="#references">links</a>.</p>
+    <p class="note">A callout box.</p>
+    <figure>
+      <div class="placeholder">Figure placeholder</div>
+      <figcaption>Figure 1. Captions blah blah.</figcaption>
+    </figure>
 
-  <h3>Logical Structure</h3>
+    <!-- ============================================================ -->
+    <h2 id="high-level">High Level Design</h2>
 
-  <h3>Hardware/Software Tradeoffs</h3>
+    <h3>Rationale and Sources</h3>
 
-  <h3>Patents, Copyrights, and Trademarks</h3>
+    <h3>Background Math</h3>
 
-  <!-- ============================================================ -->
-  <h2 id="design">Program/Hardware Design</h2>
+    <h3>Logical Structure</h3>
 
-  <h3>Program Details</h3>
-  <!-- what parts were tricky to write? -->
+    <h3>Hardware/Software Tradeoffs</h3>
 
-  <h3>Hardware Details</h3>
-  <!-- could someone else build this from what you wrote? -->
+    <h3>Patents, Copyrights, and Trademarks</h3>
+    <!-- inspired by Angry Birds (Rovio): say so, and that the name, rooster
+         character, art, and sounds are your own; game mechanics themselves
+         (slingshot + physics toppling) aren't copyrightable -->
 
-  <h3>Code/Designs From Others</h3>
+    <!-- ============================================================ -->
+    <h2 id="design">Program/Hardware Design</h2>
 
-  <h3>Things That Did Not Work</h3>
+    <h3>Program Details</h3>
+    <!-- what parts were tricky to write? -->
 
-  <h3>AI Use</h3>
+    <h3>Hardware Details</h3>
+    <!-- could someone else build this from what you wrote? -->
 
-  <!-- ============================================================ -->
-  <h2 id="results">Results</h2>
+    <h3>Code/Designs From Others</h3>
 
-  <h3>Test Data</h3>
-  <!-- scope traces, waveforms, etc. -->
+    <h3>Things That Did Not Work</h3>
 
-  <h3>Speed of Execution</h3>
-  <!-- hesitation, flicker, interactiveness, concurrency -->
+    <h3>AI Use</h3>
 
-  <h3>Accuracy</h3>
-  <!-- numeric, music frequencies, video signal timing, etc. -->
+    <!-- ============================================================ -->
+    <h2 id="results">Results</h2>
 
-  <h3>Safety</h3>
+    <h3>Test Data</h3>
+    <!-- scope traces, waveforms, etc. -->
 
-  <h3>Usability</h3>
+    <h3>Speed of Execution</h3>
+    <!-- hesitation, flicker, interactiveness, concurrency -->
 
-  <!-- ============================================================ -->
-  <h2 id="conclusions">Conclusions</h2>
+    <h3>Accuracy</h3>
+    <!-- numeric, music frequencies, video signal timing, etc. -->
 
-  <h3>Results vs. Expectations</h3>
-  <!-- what would you do differently next time? -->
+    <h3>Safety</h3>
 
-  <h3>Applicable Standards</h3>
+    <h3>Usability</h3>
 
-  <h3>Intellectual Property</h3>
-  <!-- reused code/designs? public domain code? reverse engineering?
-       NDAs for sample parts? patent opportunities? -->
+    <!-- ============================================================ -->
+    <h2 id="conclusions">Conclusions</h2>
 
-  <!-- ============================================================ -->
-  <h2 id="appendix-a">Appendix A: Permissions</h2>
-  <!-- REQUIRED: -5 points each if missing. Pick one of each pair:
-       "The group approves this report for inclusion on the course website."
-       "The group does not approve this report for inclusion on the course website."
+    <h3>Results vs. Expectations</h3>
+    <!-- what would you do differently next time? -->
 
-       "The group approves the video for inclusion on the course youtube channel."
-       "The group does not approve the video for inclusion on the course youtube channel."
-  -->
-  <p>[PICK ONE: course website sentence]</p>
-  <p>[PICK ONE: YouTube channel sentence]</p>
+    <h3>Applicable Standards</h3>
 
-  <h2 id="appendix-code">Appendix B: Code</h2>
+    <h3>Intellectual Property</h3>
+    <!-- reused code/designs? public domain code? reverse engineering?
+         NDAs for sample parts? patent opportunities? -->
 
-  <h2 id="appendix-schematics">Appendix C: Schematics</h2>
+    <!-- ============================================================ -->
+    <h2 id="appendix-a">Appendix A: Permissions</h2>
+    <!-- REQUIRED: -5 points each if missing. Pick one of each pair:
+         "The group approves this report for inclusion on the course website."
+         "The group does not approve this report for inclusion on the course website."
 
-  <h2 id="appendix-tasks">Appendix D: Task Breakdown</h2>
+         "The group approves the video for inclusion on the course youtube channel."
+         "The group does not approve the video for inclusion on the course youtube channel."
+    -->
+    <p>[PICK ONE: course website sentence]</p>
+    <p>[PICK ONE: YouTube channel sentence]</p>
 
-  <h2 id="references">References</h2>
-  <!-- data sheets, vendor sites, borrowed code/designs, background sites/papers -->
+    <h2 id="appendix-code">Appendix B: Code</h2>
+
+    <!-- STYLE PREVIEW: real listings get generated from the source files later -->
+    <details>
+      <summary>levels.h</summary>
+<pre><code>#ifndef LEVELS_H
+#define LEVELS_H
+#include "physics.h"
+void level_load(world_t *w, int n);
+#endif</code></pre>
+    </details>
+
+    <h2 id="appendix-schematics">Appendix C: Schematics</h2>
+
+    <h2 id="appendix-tasks">Appendix D: Task Breakdown</h2>
+
+    <h2 id="references">References</h2>
+    <!-- data sheets, vendor sites, borrowed code/designs, background sites/papers -->
+
+  </main>
+</div>
+
+  <footer>Pico de Gallo &middot; ECE 4760 Final Project &middot; Cornell University</footer>
 
 </body>
 </html>
