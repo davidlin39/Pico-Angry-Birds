@@ -1,4 +1,4 @@
-// songs.c -- note data for the game's music (original compositions).
+// songs.c -- note data for the game's music
 //
 // Each step is {note, length}. Lengths are in 16th notes:
 //   N16 = 16th, N8 = 8th, N4 = quarter, N2 = half.  One bar = 16.

@@ -1,4 +1,4 @@
-// songs.h -- music for the game (all original compositions)
+// songs.h -- music for the game
 #ifndef SONGS_H
 #define SONGS_H
 
