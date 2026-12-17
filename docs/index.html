@@ -336,6 +336,7 @@
     </table></div>
     <figcaption>Table 1. Work assigned to each core on the two Pico 2 W boards.</figcaption></figure>
 
+
     <p>The two Picos run the same firmware. The GP28 jumper selects the handheld controller or the VGA console. The controller sends pull and tilt readings over Wi-Fi, and the console sends back cues for the vibration motor.</p>
     <p>We use UDP to send these updates as small, independent packets. A lost sensor packet does not delay the next one, which carries a more recent view of the player’s aim.</p>
 
@@ -411,7 +412,7 @@
       <a href="images/ab_board_top.jpg" title="Open full-size image">
         <img loading="lazy" src="images/ab_board_top.jpg" width="1500" height="1125" alt="Blue prototyping board on the slingshot with the IMU wires and round vibration motor visible.">
       </a>
-      <figcaption>Figure 6c. The blue board faces outward. The small round motor is visible at the lower right.</figcaption>
+      <figcaption>Figure 6c. Top view of the soldered board stack, showing the vibration motor circuit.</figcaption>
     </figure>
     </div>
 
@@ -474,6 +475,13 @@
     </table></div>
 
     <h2 id="design">Software Design</h2>
+    <p>Figure 9 shows how the game system splits its work between the two cores. Core 0 handles the inputs, game rules, drawing, and audio, while core 1 only runs the physics. Each frame, once the last physics step has finished, the game thread copies the world into a snapshot and signals core 1 to start the next step. Core 1 then updates the live world while core 0 draws from the snapshot, so a block never moves halfway through being drawn.</p>
+    <figure class="photo">
+      <a href="images/ab_cores_diagram.png" title="Open full-size image">
+        <img loading="lazy" src="images/ab_cores_diagram.png" width="1617" height="972" alt="Core diagram of the game system. On core 0, a Wi-Fi callback and a serial thread feed the game thread, which draws to the VGA screen, sends sound requests to the audio DMA interrupt for the DAC and speaker, and sends vibration events to the slingshot motor. The game thread and core 1's physics exchange the live world, the drawing snapshot, physics events, and the start-step semaphore and done flag through shared data.">
+      </a>
+      <figcaption>Figure 9. Work on the game system's two cores.</figcaption>
+    </figure>
     <h3>Startup and Calibration</h3>
     <p>We flash the same program onto both Picos. At startup, the board with GP28 connected to ground becomes the slingshot. The other becomes the console. We leave the bands at rest until the handle vibrates once to signal that the startup calibration is complete. Two short pulses tell us the slingshot has joined the console’s Wi-Fi network.</p>
     <h3>Release Detection</h3>
@@ -490,7 +498,7 @@
     <p>After each shot, the game waits for the rooster to stop, leave the screen, or reach the time limit before reloading. Clearing all six pigs earns three stars in four shots or fewer, two stars in five or six shots, and one star in seven shots or more.</p>
     <h3>VGA Rendering</h3>
     <p>Three programmable I/O (PIO) state machines generate horizontal sync, vertical sync, and pixel colors. Direct memory access (DMA) feeds pixels to the display while the game draws into a second framebuffer. Using 16 colors lets us store two pixels per byte. The two framebuffers together use 307,200 bytes. We draw the background once at startup and copy it into each frame before adding the moving objects and score.</p>
-    <p>Core 0 runs the game and serial protothreads. Before starting the next physics update, it copies the current object positions and angles. Core 1 then updates the world while Core 0 draws from that copy. This keeps a moving block from changing position halfway through a drawing pass. If physics takes longer than a display refresh, the game draws the previous view again.</p>
+    <p>Drawing and physics run on separate cores, as shown in Figure 9. If physics takes longer than a display refresh, the game draws the previous view again.</p>
     <h3>Code and Designs from Other Sources</h3>
     <p>We used the course VGA and protothreads libraries and adapted the course MPU6050 and UDP examples. The VGA library credits Adafruit GFX and its font sources. The collision design also draws on our Lab 2 Galton board and Erin Catto’s <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a>.</p>
     <p>The <a href="#references">References</a> link to the course materials and software we used.</p>
@@ -547,19 +555,19 @@
     <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. While the player aims, the <a href="#gameplay-preview">dotted preview</a> estimates the rooster’s flight from the current angle and power. At launch, the game switches to a trail of the rooster’s actual positions. It stops adding dots at the first impact and leaves the trail visible through the collapse until the next rooster is ready. This gives the player time to see where the shot went and adjust their next attempt.</p>
     <p>The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview. We checked this qualitatively and did not measure angle error, calibrate force with known weights, or record the difference between the two paths.</p>
     <h3>Gameplay and Level Clear</h3>
-    <p>Figures 9a and 9b show two moments from the same shot. In the first, the fort is still partly standing, but its supports are giving way. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. By the second photo, much of the fort has collapsed. The crowned pig pops, and a 5,000-point popup appears beside the debris as the score rises from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
+    <p>Figures 10a and 10b show two moments from the same shot. In the first, the fort is still partly standing, but its supports are giving way. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. By the second photo, much of the fort has collapsed. The crowned pig pops, and a 5,000-point popup appears beside the debris as the score rises from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
     <div class="photo-grid">
     <figure class="photo">
       <a href="images/ab_gameplay1.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_gameplay1.jpeg" width="2731" height="2048" alt="The fort tilting apart after the rooster hits, with pigs airborne and a dotted trail across the screen.">
       </a>
-      <figcaption>Figure 9a. After the first shot, pigs are airborne as the fort starts to collapse. The dotted line shows the rooster’s path before impact.</figcaption>
+      <figcaption>Figure 10a. After the first shot, pigs are airborne as the fort starts to collapse. The dotted line shows the rooster’s path before impact.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_gameplay2.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_gameplay2.jpeg" width="3640" height="2730" alt="The structure falls farther and a 5,000-point popup appears among the blocks.">
       </a>
-      <figcaption>Figure 9b. The crowned pig pops as the fort comes down, earning 5,000 points.</figcaption>
+      <figcaption>Figure 10b. The crowned pig pops as the fort comes down, earning 5,000 points.</figcaption>
     </figure>
     </div>
     <p>The level-clear screen shows the final score, the number of roosters used, and the star rating. In this run, we cleared all six pigs in four shots and earned three stars with a score of 34,500.</p>
@@ -567,7 +575,7 @@
       <a href="images/ab_end_game.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_end_game.jpeg" width="4032" height="3024" alt="Level Clear screen with three stars, a score of 34,500, and four roosters used.">
       </a>
-      <figcaption>Figure 10. The level-clear screen awards three stars for clearing the level in four shots.</figcaption>
+      <figcaption>Figure 11. The level-clear screen awards three stars for clearing the level in four shots.</figcaption>
     </figure>
 
     <h3>Safety and Usability</h3>
