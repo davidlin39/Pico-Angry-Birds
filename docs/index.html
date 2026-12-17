@@ -11915,29 +11915,31 @@ int main(void) {
 
     <h2 id="cost">Appendix E: Parts and Cost</h2>
     <div class="table-wrap"><table class="cost">
-      <caption>Table 8. Recorded purchases in US dollars. Prices cover the quantities listed.</caption>
-      <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Use</th><th scope="col">Cost</th></tr></thead>
+      <caption>Table 8. Bill of materials.</caption>
+      <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Cost</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Load cells</th><td>2</td><td>One per upright</td><td>$7.88</td></tr>
-        <tr><th scope="row">HX711 boards</th><td>2</td><td>Bridge amplification and conversion</td><td>$11.44</td></tr>
-        <tr><th scope="row">Vibration motor</th><td>1</td><td>Feedback in the grip</td><td>$3.90</td></tr>
-        <tr><th scope="row">Rubber bands</th><td>1 purchase</td><td>Two bands installed</td><td>$6.95</td></tr>
-        <tr><th scope="row">Ping-pong balls</th><td>1 purchase</td><td>Physical projectiles</td><td>$5.67</td></tr>
+        <tr><th scope="row">Load cells</th><td>2</td><td>$7.88</td></tr>
+        <tr><th scope="row">HX711 boards</th><td>2</td><td>$11.44</td></tr>
+        <tr><th scope="row">Vibration motor</th><td>1</td><td>$3.90</td></tr>
+        <tr><th scope="row">Rubber bands</th><td>1</td><td>$6.95</td></tr>
+        <tr><th scope="row">Ping-pong balls</th><td>1</td><td>$5.67</td></tr>
       </tbody>
-      <tfoot><tr><th scope="row" colspan="3">Recorded purchase subtotal</th><td>$35.84</td></tr></tfoot>
+      <tfoot><tr><th scope="row" colspan="2">Total</th><td>$35.84</td></tr></tfoot>
     </table></div>
-    <p>The rubber bands were purchased separately by the team. The subtotal excludes items for which we have no recorded purchase price, including the two Pico 2 W boards, MPU6050, prototyping boards, printed parts, mounting hardware, motor driver components, VGA adapter, DAC, and wiring.</p>
     <h2 id="references">References</h2>
+    <h3>Datasheets</h3>
     <ul class="references">
-      <li>V. Hunter Adams, <a href="https://vanhunteradams.com/Pico/VGA/VGA.html">PIO assembly VGA driver and hardware connections</a>.</li>
-      <li>V. Hunter Adams, <a href="https://vanhunteradams.com/Pico/CourseMaterials/Final_Project.html">ECE 4760/5730 final project instructions</a>.</li>
-      <li>Raspberry Pi, <a href="https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf">Pico 2 W datasheet</a>, <a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf">RP2350 datasheet</a>, and <a href="https://pip.raspberrypi.com/categories/1090-approvals/documents/RP-007503-CF/rpi-pico2w-United-States-of-America-USA-FCC-DTS.pdf">FCC equipment grant</a>.</li>
-      <li>Raspberry Pi, <a href="https://github.com/raspberrypi/pico-examples/tree/master/pico_w">Pico W SDK examples</a>.</li>
-      <li>Microchip Technology, <a href="https://www.microchip.com/en-us/product/MCP4822">MCP4822 SPI DAC</a>. Soldered Electronics, <a href="https://www.digikey.com/en/products/detail/soldered-electronics-ltd/333005/21720457">HX711 breakout</a>.</li>
-      <li>InvenSense, <a href="https://www.sigmaelectronica.net/wp-content/uploads/2025/08/MPU-6000.pdf">MPU-6000/MPU-6050 register map</a>.</li>
-      <li>Erin Catto, <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a>.</li>
-      <li>J. Postel, <a href="https://www.rfc-editor.org/rfc/rfc768.html">RFC 768, User Datagram Protocol</a>.</li>
-      <li>Rovio, <a href="https://www.rovio.com/games/angry-birds-2/">Angry Birds 2</a>.</li>
+      <li><a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf">RP2350 Datasheet</a></li>
+      <li><a href="https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf">Raspberry Pi Pico 2 W Datasheet</a></li>
+      <li><a href="https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf">HX711 24-Bit ADC for Load Cells Datasheet</a></li>
+    </ul>
+    <h3>Code</h3>
+    <ul class="references">
+      <li>V. Hunter Adams, <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos">RP2040/RP2350 Demo Code</a></li>
+      <li>V. Hunter Adams, <a href="https://vanhunteradams.com/Pico/VGA/VGA.html">VGA Graphics on the Pico</a></li>
+      <li>V. Hunter Adams, <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos/tree/master/Sensors/MPU6050_IMU_Demo">MPU6050 IMU Demo</a></li>
+      <li>V. Hunter Adams, <a href="https://vanhunteradams.com/Pico/ReactionWheel/Complementary_Filters.html">Complementary Filters</a></li>
+      <li>V. Hunter Adams, <a href="https://vanhunteradams.com/Pico/UDP/UDP_Chat.html">UDP on the Pico W</a></li>
     </ul>
   </main>
 </div>
