@@ -297,8 +297,7 @@
 
   <main id="report">
     <h2 id="intro">Introduction</h2>
-    <p>In <em>Angry Birds</em>, you drag a finger across a screen to aim. We wanted to see how the game would feel if we could actually pull back the bands and let go. For our version, <em>Pico de Gallo</em>, we built a slingshot that measures how hard we pull and how we tilt the ball holder.</p>
-    <p>One Raspberry Pi Pico 2 W sits inside the handle and sends those readings over Wi-Fi to a second Pico 2 W at the monitor. As we aim, a dotted line shows where the rooster is headed. When we release the bands, the rooster takes off. We can hear the impact through the speaker and feel it through a vibration motor in the handle.</p>
+    <p>We decided to build our own take on Angry Birds, called Pico de Gallo. Players can play it on a real slingshot, which has bands connected to two load cells to measure how hard you’re pulling, with an IMU that tracks the angle. Upon release, the slingshot sends your shot over Wi-Fi to a second Pico, which launches an angry rooster across a VGA screen into a fortress of wood, ice, and stone blocks guarding a group of pigs. The blocks use real physics to topple and crack, and there is music and sound effects, which are synthesized on the Pico itself. The slingshot provides haptic feedback through a small buzzer when you fire or hit something. Our inspiration was to recreate a nostalgic game that felt fun to play, and was not just limited to a screen.</p>
 
     <figure class="photo gameplay-preview" id="gameplay-preview">
       <a href="images/ab_screen.jpg" title="Open full-size image">
