@@ -499,35 +499,16 @@
     <h2 id="appendix-code">Appendix B: Code</h2>
     <p>Expand a filename to view its source. The Wi-Fi password in <code>slingshot/link.h</code> is replaced with a placeholder. Set your own before building the firmware for both boards. Not listed: the VGA driver and PIO programs (<code>VGA/</code>), the protothreads header (<code>pt_cornell_rp2040_v1_4.h</code>), and the MPU6050 driver (<code>slingshot/mpu6050.c</code>, <code>mpu6050.h</code>), which come from V. Hunter Adams&#x27;s course demo code (see <a href="#references">References</a>), and <code>pico_sdk_import.cmake</code> from the Pico SDK.</p>
     <h3>Game console</h3>
-<details><summary>main.c</summary><pre><code>/**
- * Slingshot game -- main (Pico 2 / RP2350)
- *
- * One hardcoded level of blocks and pigs. Aim + power + fire come from the wireless
- * slingshot, or from serial commands (see input.c).
- *
- * SAME .uf2 ON BOTH Pico 2 W BOARDS. Each board picks its job at power-up:
- *   GP28 (pin 34) jumpered to GND -&gt; SLINGSHOT board: sensors + motor, sends over Wi-Fi
- *                                    (slingshot/sling_board.c -- wiring is listed there)
- *   nothing on GP28               -&gt; VGA board: makes the Wi-Fi network, runs the game (this file)
- *
- * VGA board:
- *   Core 0: serial commands, game rules, drawing (one frame per VGA frame, 60 fps),
- *           Wi-Fi in the background (interrupts)
- *   Core 1: physics (one world step per frame, running while core 0 draws)
- *   LED:    on = packets arriving from the slingshot
- *
- * VGA BOARD HARDWARE CONNECTIONS
- *  - GPIO 16 ---&gt; VGA Hsync
- *  - GPIO 17 ---&gt; VGA Vsync
- *  - GPIO 18 ---&gt; 470 ohm resistor ---&gt; VGA Green
- *  - GPIO 19 ---&gt; 330 ohm resistor ---&gt; VGA Green
- *  - GPIO 20 ---&gt; 330 ohm resistor ---&gt; VGA Blue
- *  - GPIO 21 ---&gt; 330 ohm resistor ---&gt; VGA Red
- *  - GND     ---&gt; VGA GND
- *  - GPIO 0/1 (UART0 TX/RX) ---&gt; USB-serial adapter, 115200 baud
- *  - GPIO 4/5/6/7 (SPI0 MISO/CS/SCK/MOSI) ---&gt; MCP4822 DAC, channel A ---&gt; speaker
- *  - Leave GP28 unconnected. Don&#x27;t use GP23, 24, 25, 29 (the Wi-Fi chip uses them).
- */
+<details><summary>main.c</summary><pre><code>// main.c -- start here. Figures out which board this is, then runs the game on the VGA board.
+// Both boards get flashed the same: GP28 grounded = slingshot (slingshot/sling_board.c takes over),
+// GP28 open = VGA board. Core 0 does serial, game rules and drawing; core 1 does the physics.
+//
+// VGA board wiring:
+//   GP16 -&gt; VGA hsync, GP17 -&gt; VGA vsync, GND -&gt; VGA GND
+//   GP18 -&gt; 470 ohm -&gt; green, GP19 -&gt; 330 ohm -&gt; green
+//   GP20 -&gt; 330 ohm -&gt; blue,  GP21 -&gt; 330 ohm -&gt; red
+//   GP0/GP1 (UART0) -&gt; USB-serial adapter, 115200 baud
+//   GP4/5/6/7 (SPI0 MISO/CS/SCK/MOSI) -&gt; DAC, channel A -&gt; speaker
 
 #include &quot;VGA/vga16_graphics_v3.h&quot;
 #include &lt;stdio.h&gt;
@@ -538,7 +519,7 @@
 #include &quot;pico/sync.h&quot;
 #include &quot;hardware/clocks.h&quot;
 
-// Protothreads header defines globals, so include it in exactly ONE .c file.
+// The protothreads header defines globals, so it can only be included in one .c file.
 #include &quot;pt_cornell_rp2040_v1_4.h&quot;
 
 #include &quot;game.h&quot;
@@ -641,7 +622,7 @@ int main() {
     if (gpio_get(ROLE_PIN) == 0) run_slingshot(core1_stack, sizeof core1_stack);   // never returns
 
     initVGA();
-    wifi_init();       // MUST come after initVGA: VGA grabs fixed PIO state machines, Wi-Fi takes what&#x27;s left
+    wifi_init();       // has to come after initVGA: VGA grabs specific PIO state machines, Wi-Fi gets what&#x27;s left
     input_init();
     audio_init();
     music_play(&amp;song_happy);
@@ -657,7 +638,7 @@ int main() {
     pt_schedule_start;
 }
 </code></pre></details>
-<details><summary>game.h</summary><pre><code>// game.h -- shared constants, plus the game&#x27;s top-level functions (game.c)
+<details><summary>game.h</summary><pre><code>// game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
 #ifndef GAME_H
 #define GAME_H
 
@@ -693,9 +674,9 @@ int main() {
 //   game_physics()            advance the physics one frame   (second core)
 //   game_draw(framebuffer)    draw the frame                  (first core)
 //
-// game_physics() and game_draw() may run at the same time on different cores:
-// drawing uses a snapshot taken in game_begin_frame(). game_begin_frame() must
-// only be called while game_physics() is NOT running.
+// game_physics() and game_draw() can run at the same time on different cores, since
+// drawing uses a snapshot taken in game_begin_frame(). Just don&#x27;t call
+// game_begin_frame() while game_physics() is still running.
 // ---------------------------------------------------------------------
 #include &quot;input.h&quot;
 
@@ -709,10 +690,8 @@ bool game_is_aiming(void);
 
 #endif
 </code></pre></details>
-<details><summary>game.c</summary><pre><code>// game.c -- game rules: aiming, firing, scoring, level clear.
-//
-// No hardware calls in here, so the same code runs on the Pico and in the
-// desktop test harness.
+<details><summary>game.c</summary><pre><code>// game.c -- the game rules: aiming, firing, scoring, and clearing the level.
+// No hardware code here, it just asks audio.c and wifi.c for sounds and buzzes.
 #include &quot;game.h&quot;
 #include &quot;physics.h&quot;
 #include &quot;render.h&quot;
@@ -1040,16 +1019,9 @@ void game_draw(char *framebuffer) {
     render_scene(&amp;s, framebuffer);
 }
 </code></pre></details>
-<details><summary>physics.h</summary><pre><code>// physics.h -- 2D rigid-body physics. Pure C, no VGA / Pico calls, so the same
-// code runs on the Pico and in the desktop test harness.
-//
-// Units: pixels and seconds. Screen coordinates, so +y is DOWN.
-// Positive rotation is clockwise on screen (rolling to the right).
-//
-// The world is a list of rigid bodies: boxes (blocks -- they rotate, topple and
-// slide) and circles (pigs, the bird). Each step finds every touching pair,
-// then solves the contacts with impulses (bounce + friction) and deals damage
-// based on how hard things hit.
+<details><summary>physics.h</summary><pre><code>// physics.h -- 2D rigid-body physics.
+// Units are pixels and seconds in screen coordinates, so +y is DOWN and positive rotation
+// is clockwise. Bodies are boxes (the blocks) and circles (the pigs and the bird).
 #ifndef PHYSICS_H
 #define PHYSICS_H
 
@@ -1140,17 +1112,13 @@ int  world_pigs_alive(const world_t *w);
 
 #endif
 </code></pre></details>
-<details><summary>physics.c</summary><pre><code>// physics.c -- 2D rigid-body physics (see physics.h)
-//
-// Each frame is split into SUBSTEPS small steps. Every sub-step:
-//   1. apply gravity
-//   2. find all contacts (box-box, box-circle, circle-circle, anything-ground)
-//   3. solve the contacts with impulses a few times over (bounce + friction)
-//   4. move everything, then nudge overlapping bodies apart
-//   5. apply impact damage, destroy what broke
-//
-// The box-box contact routine follows Erin Catto&#x27;s Box2D-Lite (separating axis
-// test, then clip the &quot;incident&quot; edge against the &quot;reference&quot; face).
+<details><summary>physics.c</summary><pre><code>// physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
+//   1. applies gravity
+//   2. finds everything that&#x27;s touching
+//   3. solves those contacts a few times over (bounce + friction)
+//   4. moves everything and nudges apart anything still overlapping
+//   5. applies impact damage and removes whatever broke
+// The box-box contact code is based on Erin Catto&#x27;s Box2D-Lite.
 #include &quot;physics.h&quot;
 #include &quot;game.h&quot;
 
@@ -1179,7 +1147,7 @@ int  world_pigs_alive(const world_t *w);
 #define DAMAGE_SCALE    0.0011f  // damage = (impact - min) * effective_mass * scale
 #define RUBBLE_DAMAGE   0.30f    // blocks hitting blocks / the ground do only this fraction...
 #define CRUSH_DAMAGE    0.75f    // ...but pigs are squishy: they take this fraction from them
-#define HIT_EVENT_MIN   4.0f     // damage needed to emit an EV_HIT
+#define HIT_EVENT_MIN   4.0f     // damage needed to count as an EV_HIT (dust and splinters)
 #define SMASH_KEEP      0.70f    // fraction of its speed the bird keeps when it smashes a block
 
 #define WAKE_SPEED      14.0f    // px/s; contact this fast with an awake body wakes a sleeper
@@ -1441,7 +1409,7 @@ static void collide_box_box(obj_t *A, obj_t *B) {
     v2 dA = v(dot(dp, ax), dot(dp, ay));      // B&#x27;s centre in A&#x27;s frame
     v2 dB = v(dot(dp, bx), dot(dp, by));      // A-&gt;B offset in B&#x27;s frame
 
-    // |A^T B|
+    // how lined up the two boxes&#x27; axes are (abs of A^T B)
     float c11 = fabsf(dot(ax, bx)), c12 = fabsf(dot(ax, by));
     float c21 = fabsf(dot(ay, bx)), c22 = fabsf(dot(ay, by));
 
@@ -1851,11 +1819,9 @@ void fx_bird_poof(float x, float y);                      // bird disappears in 
 
 #endif
 </code></pre></details>
-<details><summary>render.c</summary><pre><code>// render.c -- draws the moving parts of the game on top of the cached scenery:
-// blocks, pigs, bird, slingshot bands, effects and the on-screen display.
-//
-// Style: flat colors, black outlines (a shape is drawn slightly larger in black,
-// then again in color on top). Blocks and characters can be drawn at any angle.
+<details><summary>render.c</summary><pre><code>// render.c -- draws everything that moves (blocks, pigs, bird, bands, effects, score) on top
+// of the background, which is drawn once and copied in each frame (see Scenery below).
+// Shapes are flat colors with black outlines, and can be drawn at any angle.
 #include &quot;render.h&quot;
 #include &quot;gfx.h&quot;
 #include &quot;game.h&quot;
@@ -2663,7 +2629,7 @@ typedef struct {
     float x, y;
 } popup_t;
 
-#define MAX_PARTICLES 64     // was 128; halved to make RAM for Wi-Fi
+#define MAX_PARTICLES 64     // kept small to leave RAM for Wi-Fi
 #define MAX_POPUPS    8
 #define POPUP_FRAMES  55
 
@@ -2922,12 +2888,9 @@ void fx_draw(void) {
     }
 }
 </code></pre></details>
-<details><summary>gfx.h</summary><pre><code>// gfx.h -- drawing primitives for the 640x480, 16-color VGA frame buffer.
-//
-// Everything here is clipped to the screen and writes straight into a frame
-// buffer (2 pixels per byte, 320 bytes per row), so it is safe for shapes that
-// hang off any edge. The VGA library&#x27;s own shape functions are not used: they
-// don&#x27;t clip everywhere and can write outside the buffer.
+<details><summary>gfx.h</summary><pre><code>// gfx.h -- basic drawing functions for the 640x480, 16-color VGA frame buffer.
+// Everything is clipped to the screen, unlike the VGA library&#x27;s own shape functions,
+// which can write past the buffer.
 #ifndef GFX_H
 #define GFX_H
 
@@ -2976,7 +2939,7 @@ void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outl
 
 #endif
 </code></pre></details>
-<details><summary>gfx.c</summary><pre><code>// gfx.c -- clipped drawing primitives (see gfx.h)
+<details><summary>gfx.c</summary><pre><code>// gfx.c -- the drawing functions from gfx.h.
 #include &quot;gfx.h&quot;
 
 #include &lt;math.h&gt;
@@ -3194,11 +3157,8 @@ void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outl
     gfx_text(x, y, s, scale, c);
 }
 </code></pre></details>
-<details><summary>input.h</summary><pre><code>// input.h -- where the game gets aim / power / fire from.
-//
-// The game only ever calls input_poll(). Right now the values come from serial
-// commands (input_handle_line). Later the same struct will be filled from the
-// slingshot Pico (UART / WiFi) without changing any game code.
+<details><summary>input.h</summary><pre><code>// input.h -- where the game gets aim, power and fire. The game only calls input_poll(),
+// so it doesn&#x27;t care whether they came from the slingshot or from serial.
 #ifndef INPUT_H
 #define INPUT_H
 
@@ -3208,39 +3168,37 @@ void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outl
 typedef struct {
     float angle_deg;  // aim angle above horizontal, ANGLE_MIN_DEG..ANGLE_MAX_DEG
     float power;      // pull strength, 0.0 .. 1.0
-    bool  fire;       // true exactly once per fire request
-    bool  reset;      // true exactly once per reset request (rebuild level)
+    bool  fire;       // true once each time the player fires
+    bool  reset;      // true once each time a reset is asked for (rebuilds the level)
 } slingshot_input_t;
 
 void input_init(void);
 
-// Copy the current input. The fire/reset flags are consumed (cleared) by this call.
+// Grab the current input. Reading it clears the fire/reset flags.
 void input_poll(slingshot_input_t *out);
 
 // --- serial backend ---
-// Parse one typed line (e.g. &quot;angle 45&quot;, &quot;power 80&quot;, &quot;fire&quot;) and write a
-// human-readable reply into `reply`.
+// Handle one typed line (like &quot;angle 45&quot;, &quot;power 80&quot; or &quot;fire&quot;) and write a
+// short reply into `reply` to print back.
 void input_handle_line(const char *line, char *reply, size_t reply_len);
 
 #endif
 </code></pre></details>
-<details><summary>input.c</summary><pre><code>// input.c -- where aim / power / fire come from:
-//   1. the wireless slingshot (wifi.c), while it&#x27;s connected
-//   2. otherwise, serial commands (angle / power)
-// The serial `fire` and `reset` commands work no matter which source is active.
+<details><summary>input.c</summary><pre><code>// input.c -- gets aim, power and fire from the wireless slingshot while it&#x27;s connected,
+// otherwise from serial commands. Serial &quot;fire&quot; and &quot;reset&quot; always work.
 #include &quot;input.h&quot;
 #include &quot;game.h&quot;
 #include &quot;wifi.h&quot;
 
-// Aim from the slingshot&#x27;s IMU (same as bird_game.c)
+// Aim from the slingshot&#x27;s IMU
 #define AIM_GAIN     1.8f    // aim degrees per degree of tilt. The pouch only tilts ~47 deg at the
                              // bottom of a full pull, so 1.8 stretches that to the full 0-85 range.
 #define AIM_SIGN     1.0f    // set to -1.0f if raising the band makes the aim go DOWN
 #define MAX_AIM_DEG 85.0f
 
-// Freeze the aim when the pouch snaps on release. The load cells only update 10x/s, so the
-// release is detected up to ~0.1 s late; in that gap the aim would follow the snap.
-// Real aiming is slow; a snap moves the aim more than SNAP_DEG in one frame (1/60 s).
+// Freeze the aim when the pouch snaps forward on release. The load cells only update 10x/s,
+// so we can notice the release up to ~0.1 s late, and until then the aim would follow the snap.
+// Real aiming is slow, so anything that moves more than SNAP_DEG in one frame counts as a snap.
 #define SNAP_DEG     3.0f    // aim jump in one frame that counts as a snap, not aiming
 #define HOLD_FRAMES  15      // how long to hold the last good aim after a snap (15 = 0.25 s)
 
@@ -3295,7 +3253,7 @@ void input_poll(slingshot_input_t *out) {
         out-&gt;angle_deg = s_angle_deg;
     }
     out-&gt;reset     = s_reset;
-    s_fire  = false;  // one-shot
+    s_fire  = false;  // only fire once
     s_reset = false;
 }
 
@@ -3352,11 +3310,8 @@ void input_handle_line(const char *line, char *reply, size_t reply_len) {
     }
 }
 </code></pre></details>
-<details><summary>wifi.h</summary><pre><code>// wifi.h -- the VGA board&#x27;s side of the wireless slingshot (protocol in slingshot/link.h).
-//
-// The VGA board makes the Wi-Fi network, receives the slingshot&#x27;s sensor packets (100x/s),
-// turns them into power / aim / fire, and sends vibration events back (60x/s).
-// Logic from the tested bird_game.c.
+<details><summary>wifi.h</summary><pre><code>// wifi.h -- the VGA board&#x27;s side of the wireless link (packet format is in slingshot/link.h).
+// Takes in the slingshot&#x27;s sensor packets and sends vibration events back.
 #ifndef WIFI_H
 #define WIFI_H
 
@@ -3365,13 +3320,13 @@ void input_handle_line(const char *line, char *reply, size_t reply_len) {
 #include &lt;stdint.h&gt;
 #include &quot;slingshot/link.h&quot;   // VIBE_* event names
 
-// Start the access point. Call once, AFTER initVGA() (VGA claims fixed PIO state machines,
-// the Wi-Fi chip takes whatever&#x27;s left). If it fails the game still runs, just without Wi-Fi.
+// Start the access point. Call this once, after initVGA() (VGA claims specific PIO state
+// machines and the Wi-Fi chip gets whatever&#x27;s left). If it fails, the game still runs without Wi-Fi.
 void wifi_init(void);
 
 typedef struct {
     bool  linked;        // packets arriving from the slingshot right now
-    bool  imu_ok;        // the slingshot&#x27;s IMU is working (else: use another aim source)
+    bool  imu_ok;        // the slingshot&#x27;s IMU is working (if not, aim some other way)
     float power;         // 0..1, live pull strength
     float angle_deg;     // raw IMU tilt from the slingshot (input.c applies gain / sign / limits)
     bool  fire;          // the player just let go fast
@@ -3394,8 +3349,8 @@ void wifi_draw_overlay(char *framebuffer);
 
 #endif
 </code></pre></details>
-<details><summary>wifi.c</summary><pre><code>// wifi.c -- VGA board: Wi-Fi access point, slingshot packets in, vibration packets out.
-// Receive logic is from the tested bird_game.c.
+<details><summary>wifi.c</summary><pre><code>// wifi.c -- VGA board Wi-Fi: runs the access point, takes in slingshot packets, and sends
+// vibration packets back.
 #include &quot;wifi.h&quot;
 #include &quot;slingshot/release.h&quot;
 #include &quot;gfx.h&quot;
@@ -3583,10 +3538,8 @@ void wifi_draw_overlay(char *framebuffer) {
     }
 }
 </code></pre></details>
-<details><summary>audio.h</summary><pre><code>// audio.h -- synthesized music through the MCP4822 DAC (SPI0, channel A).
-//
-// Samples are computed in a DMA interrupt and streamed to the DAC by DMA,
-// so the game loop never has to feed the speaker.
+<details><summary>audio.h</summary><pre><code>// audio.h -- music and sound effects through the MCP4822 DAC.
+// Runs on DMA and an interrupt
 #ifndef AUDIO_H
 #define AUDIO_H
 
@@ -3633,23 +3586,10 @@ void sfx_play(sfx_id_t id, int volume);
 
 #endif
 </code></pre></details>
-<details><summary>audio.c</summary><pre><code>// audio.c -- music synthesizer streamed to the MCP4822 DAC.
-//
-// HARDWARE (same wiring as lab 2)
-//  - GPIO 4 (MISO), 5 (CS), 6 (SCK), 7 (MOSI) ---&gt; MCP4822, SPI0
-//  - DAC channel A ---&gt; speaker / amplifier
-//
-// How it works:
-//   Two sample buffers take turns. DMA channel 0 streams buffer 0 to the DAC
-//   (one sample per DMA-timer tick, 25 kHz) while buffer 1 waits; when it
-//   finishes it chains to channel 1 and raises an interrupt, and the
-//   interrupt refills buffer 0. Then the same in reverse. The interrupt runs
-//   every ~10 ms and takes a small fraction of that.
-//
-//   Each sample = sum of 4 music voices (melody, harmony, bass, drums) plus
-//   up to 3 sound-effect voices. Each voice has a phase accumulator (pitch),
-//   a waveform and a volume envelope. Loud effects turn the music down
-//   (&quot;ducking&quot;) while they play.
+<details><summary>audio.c</summary><pre><code>// audio.c -- the music and sound effect synth (DAC wiring is in main.c).
+// DMA plays one buffer to the DAC at 25 kHz while an interrupt refills the other.
+// Each sample mixes 4 music voices and up to 3 sound effects, and loud effects
+// turn the music down for a moment so you can hear them.
 #include &quot;audio.h&quot;
 
 #include &lt;math.h&gt;
@@ -4134,8 +4074,8 @@ const song_t song_happy = {
 };
 </code></pre></details>
     <h3>Slingshot controller</h3>
-<details><summary>slingshot/link.h</summary><pre><code>// link.h - everything BOTH boards must agree on: Wi-Fi settings, role jumper, and the packet layout.
-// Both boards run the same program, so this file can never get out of sync between them.
+<details><summary>slingshot/link.h</summary><pre><code>// link.h -- everything both boards have to agree on: Wi-Fi settings, the role jumper, and
+// the packet layout. Both boards build from the same code, so this can&#x27;t get out of sync.
 #ifndef LINK_H
 #define LINK_H
 
@@ -4160,7 +4100,7 @@ typedef struct {
     uint32_t sample_us;    // slingshot&#x27;s clock (us) when that load cell reading was taken
     int32_t  cell1;        // load cell 1, counts, tared at slingshot power-up
     int32_t  cell2;        // load cell 2, counts, tared at slingshot power-up
-    float    angle_deg;    // IMU complementary-filter angle, relative to how it was held at power-up
+    float    angle_deg;    // filtered IMU angle (0 = pouch level)
     uint8_t  imu_ok;       // 1 if the MPU6050 answered at power-up
     uint8_t  cell1_ok;     // 1 if HX711 #1 answered at power-up
     uint8_t  cell2_ok;     // 1 if HX711 #2 answered at power-up
@@ -4202,14 +4142,10 @@ void run_slingshot(uint32_t *core1_stack, size_t core1_stack_bytes);
 
 #endif
 </code></pre></details>
-<details><summary>slingshot/release.h</summary><pre><code>// release.h -- &quot;did the player let go of the slingshot?&quot;
-//
-// Pulled past AIM_FORCE, then the force fell below RELEASE_DROP of its recent peak within
-// RELEASE_WINDOW_US -&gt; FIRE, with that peak as the power. Easing off slowly -&gt; FIZZLE (no launch).
-//
-// Used by wifi.c on the VGA board.
-// Timestamps are whatever clock took the samples (the slingshot board&#x27;s own clock over Wi-Fi,
-// so radio delays can&#x27;t fake or hide a fast release).
+<details><summary>slingshot/release.h</summary><pre><code>// release.h -- figures out &quot;did the player just let go?&quot;
+// A release is the pull dropping below RELEASE_DROP of its recent peak within
+// RELEASE_WINDOW_US, which fires the shot at the peak power. Easing off slowly = FIZZLE.
+// Timestamps come from the slingshot&#x27;s own clock, so Wi-Fi delays can&#x27;t fake a release.
 #ifndef RELEASE_H
 #define RELEASE_H
 
@@ -4237,14 +4173,14 @@ typedef struct {
 // Forget everything (e.g. the link dropped mid-pull).
 void release_reset(release_t *r);
 
-// Feed one new load cell sample (+ the IMU angle at that moment). On REL_FIRE, *fire_power and
-// *fire_angle = the power and angle at the peak just before letting go (not during the snap).
+// Feed in one new load cell sample (plus the IMU angle right then). On REL_FIRE, *fire_power and
+// *fire_angle get the power and angle from the peak right before letting go (not mid-snap).
 release_event_t release_feed(release_t *r, uint32_t t_us, float power, float angle,
                              float *fire_power, float *fire_angle);
 
 #endif
 </code></pre></details>
-<details><summary>slingshot/release.c</summary><pre><code>// release.c -- release detection
+<details><summary>slingshot/release.c</summary><pre><code>// release.c -- release detection (release.h explains how it works).
 #include &quot;release.h&quot;
 #include &lt;string.h&gt;
 
@@ -4274,7 +4210,7 @@ release_event_t release_feed(release_t *r, uint32_t t_us, float power, float ang
     int i = recent_peak(r, t_us);
     float peak = r-&gt;p[i];
     if (peak &gt; AIM_FORCE * 2 &amp;&amp; power &lt; peak * RELEASE_DROP) {
-        r-&gt;pulling = false;          // FAST drop -&gt; launch with the strength AND angle from just before letting go
+        r-&gt;pulling = false;          // dropped fast: launch with the power and angle from right before letting go
         *fire_power = peak;
         *fire_angle = r-&gt;a[i];
         return REL_FIRE;
@@ -4286,28 +4222,21 @@ release_event_t release_feed(release_t *r, uint32_t t_us, float power, float ang
     return REL_NONE;
 }
 </code></pre></details>
-<details><summary>slingshot/sling_board.c</summary><pre><code>// sling_board.c - the SLINGSHOT board (GP28 jumpered to GND): reads the sensors and sends them over Wi-Fi.
+<details><summary>slingshot/sling_board.c</summary><pre><code>// sling_board.c -- the slingshot board (GP28 jumpered to GND). Core 1 reads the sensors
+// nonstop, and core 0 sends them to the VGA board over Wi-Fi 100x a second and runs the motor.
 //
-// WIRING
-//   Load cell 1:  DAT -&gt; GP2  (pin 4)    SCK -&gt; GP3  (pin 5)
-//   Load cell 2:  DAT -&gt; GP14 (pin 19)   SCK -&gt; GP15 (pin 20)
-//   MPU6050:      SDA -&gt; GP26 (pin 31)   SCL -&gt; GP27 (pin 32)
-//   Role jumper:  GP28 (pin 34) -&gt; GND (pin 33)
-//   All sensor boards VCC -&gt; 3V3(OUT) (pin 36), GND -&gt; GND
-//   Vibration motor: GP12 (pin 16) -&gt; 470 ohm -&gt; 2N3904 base; emitter -&gt; GND; collector -&gt; motor blue;
-//                    motor red -&gt; VBUS (pin 40); 1N4001 across the motor, stripe toward 5V.
-//                    NOTE: VBUS only has 5 V when USB is plugged in. On battery, take the motor&#x27;s + from VSYS (pin 39).
+// At power-up, don&#x27;t touch it for ~2 s while the load cells zero themselves. One buzz means
+// it&#x27;s calibrated, two means it found the VGA board. The USB port prints the readings for debugging.
 //
-// CORES
-//   core 1: reads the sensors nonstop (IMU complementary filter at 1 kHz, HX711s whenever ready)
-//   core 0: Wi-Fi - sends the latest readings to the VGA board 100x per second, prints them on USB serial
-//
-// AT POWER-UP: don&#x27;t touch the slingshot for ~2 s while the load cells tare. (The IMU needs no calibration.)
-//
-// LED:    off = calibrating,  fast blink = looking for the VGA board,  slow blink = connected and sending
-// MOTOR:  short tick = calibration done (you can touch it now), double tick = connected to the VGA board,
-//         then whatever the game asks for (kick on launch, thud on the first hit, ...)
-// SERIAL: this board&#x27;s own USB port prints the readings 10x per second, even when the VGA board is off.
+// Wiring:
+//   Load cell 1:   DAT -&gt; GP2  (pin 4)    SCK -&gt; GP3  (pin 5)
+//   Load cell 2:   DAT -&gt; GP14 (pin 19)   SCK -&gt; GP15 (pin 20)
+//   MPU6050:       SDA -&gt; GP26 (pin 31)   SCL -&gt; GP27 (pin 32)
+//   Role jumper:   GP28 (pin 34) -&gt; GND (pin 33)
+//   Sensor boards: VCC -&gt; 3V3(OUT) (pin 36), GND -&gt; GND
+//   Motor: GP12 (pin 16) -&gt; 470 ohm -&gt; 2N3904 base, emitter -&gt; GND, collector -&gt; motor blue,
+//          motor red -&gt; VBUS (pin 40), or VSYS (pin 39) when running on battery.
+//          1N4001 across the motor, stripe toward 5V.
 
 #include &lt;math.h&gt;
 #include &lt;stdio.h&gt;
@@ -4408,7 +4337,7 @@ static void on_vibe_packet(void *arg, struct udp_pcb *pcb, struct pbuf *p, const
 // =====================================================================
 //                         load cells (HX711)
 // =====================================================================
-// Minimal HX711 load-cell amplifier driver (bit-banged, channel A, gain 128).
+// A tiny HX711 driver. Always on channel A at gain 128.
 typedef struct {
     unsigned int dat;   // HX711 DAT (DOUT) -&gt; Pico input
     unsigned int sck;   // HX711 SCK        &lt;- Pico output
@@ -4481,12 +4410,8 @@ static void tare_cells(void) {
 // =====================================================================
 //                         IMU (MPU6050)
 // =====================================================================
-// Aim angle from the MPU6050: complementary filter. Never blocks: if the IMU
-// isn&#x27;t connected, imu_found() is false.
-//
-// Wiring:
-//   MPU6050:  SDA -&gt; GP26 (pin 31)  SCL -&gt; GP27 (pin 32)   VCC -&gt; 3V3(OUT) (pin 36)   GND -&gt; GND
-//
+// Aim angle from the MPU6050, using a complementary filter. It never blocks: if the IMU
+// isn&#x27;t connected, imu_found() just returns false.
 // 0 degrees = pouch held level (gravity straight along -Y). No calibration needed at power-up.
 // ---------------- settings ----------------
 #define GYRO_SIGN      -1.0f   // sign of gyro X vs. the accel angle; flip if the angle lags/fights when you move it
@@ -4496,7 +4421,6 @@ static void tare_cells(void) {
 //                The accelerometer can&#x27;t tell gravity from your hand moving the slingshot, so
 //                moving it along a curve makes the accel angle wrong for a moment. Bigger = trust
 //                the gyro longer, so that motion barely shows up. Too big = slow to fix gyro drift.
-//                (was 0.1 s; try 0.3 to 1.0 s)
 #define ACCEL_TAU_S    0.0155f
 #define COMP_TAU_S     0.5f
 // ------------------------------------------
@@ -4617,7 +4541,7 @@ static void core1_sensors(void) {
     while (true) {
         uint64_t now = time_us_64();
         if (imu_found() &amp;&amp; now &gt;= next_imu_us) {
-            next_imu_us = now + 1000;             // 1 kHz, like slingshot.c
+            next_imu_us = now + 1000;             // 1 kHz
             imu_poll();
             uint32_t s = spin_lock_blocking(shared_lock);
             shared.comp_deg = imu_angle_deg();    // 0 = pouch level
@@ -4856,9 +4780,8 @@ target_link_libraries(  pico_angry_birds
 # must match with executable name
 pico_add_extra_outputs(pico_angry_birds)
 </code></pre></details>
-<details><summary>lwipopts.h</summary><pre><code>// lwipopts.h - settings for the lwIP network stack (required by pico_cyw43_arch_lwip_*).
-// Trimmed hard: the game leaves very little RAM free, and the boards only ever send tiny
-// UDP packets to each other.
+<details><summary>lwipopts.h</summary><pre><code>// lwipopts.h -- settings for the lwIP network stack (required by pico_cyw43_arch_lwip_*).
+// The boards only ever send tiny UDP packets to each other.
 //   VGA board       = Wi-Fi access point, 192.168.4.1
 //   Slingshot board = joins that network,  192.168.4.2  (set in CMakeLists.txt)
 #ifndef _LWIPOPTS_H
