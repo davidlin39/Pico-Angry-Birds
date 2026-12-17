@@ -360,7 +360,7 @@
     <h3>Slingshot Frame and Ball Holder</h3>
     <p>We mounted a load cell on each upright of our 3D-printed frame and tied a rubber band from each cell to the ball holder. Pulling back bends the two metal bars slightly. Each HX711 board amplifies the small change in voltage from one load cell and converts it to a digital reading.</p>
     <p>The IMU is taped to the back of the ball holder so it tilts with the part the player actually moves. The user can change the aim by rotating the holder.</p>
-    <p>The slingshot CAD design went through two versions. The first used a narrow, solid grip with the wires routed outside, as shown in figure 4. This first iteration helped prove our design was functional by providing a working system to the game. However, we found there to be too many wires, which caused a messy design. Because of this, we iterated our plan to use Wi-Fi and solder boards. For our second design, we widened the grip and added a cavity inside of it for two solder boards, which moved the wiring out of the player’s way. We also added an indentation to the slingshot exterior for the buzzer and its wires to compactly fit inside, as we wanted to ensure players can feel the buzzer buzz.</p>
+    <p>The slingshot CAD design went through two versions. The first used a narrow, solid grip with the wires routed outside, as shown in figure 4. This first iteration helped prove our design was functional by providing a working system to the game. However, we found there to be too many wires, which caused a messy design. Because of this, we iterated our plan to use Wi-Fi and solder boards. For our second design, shown in figure 5, we widened the grip and added a cavity inside of it for two solder boards, which moved the wiring out of the player’s way. We also added an indentation to the slingshot exterior for the buzzer and its wires to compactly fit inside, as we wanted to ensure players can feel the buzzer buzz.</p>
     <figure class="photo overview">
       <a href="images/ab_old_cad.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_old_cad.jpeg" width="3024" height="4032" alt="First printed slingshot with a narrow blue grip, external wiring, and red bands.">
@@ -419,7 +419,7 @@
     </div>
 
     <h3>Vibration Motor Circuit</h3>
-    <p>The motor in the handle gives the player a vibration cue at launch and on the first impact. <a href="#motor">Figure 8</a> shows how the Pico switches the motor on and off.</p>
+    <p>The motor in the handle gives the player a vibration cue at launch and on the first impact. Figure 8 shows how the Pico switches the motor on and off.</p>
     <p>We used pulse-width modulation (PWM) to vary the strength of the vibration. Launching gives a 220 ms pulse at full power. The first impact gives a shorter, 120 ms pulse at 80% duty. The slingshot stores these patterns locally, so the console only needs to send the event that occurred.</p>
     <h3 id="controller-wiring">Controller Wiring</h3>
     <p>Each load cell connects to its own HX711. When the player pulls back on the slingshot, each load cell produces a small voltage change. Its HX711 amplifies that signal and converts it to a digital reading. The controller Pico reads each HX711 through its own data and clock pins and communicates with the MPU6050 over I²C. The Pico uses the load-cell readings to determine how hard the player pulls and the MPU6050’s acceleration and angular velocity readings to estimate the holder’s tilt. It then sends both values to the console over Wi-Fi.</p>
@@ -433,7 +433,7 @@
         <tr><th scope="row">Load cells</th><td>Bridge excitation and differential output</td><td>Each cell to its own HX711’s E+, E−, A+, A− terminals</td></tr>
         <tr><th scope="row">MPU6050</th><td>SDA / SCL</td><td>GP26 / GP27, I²C1</td></tr>
         <tr><th scope="row">Sensor power</th><td>VCC / GND</td><td>3V3(OUT) / GND on each sensor board</td></tr>
-        <tr><th scope="row">Role select</th><td>GP28</td><td>Jumper to ground for controller mode</td></tr>
+        <tr><th scope="row">Role select</th><td>GPIO28</td><td>Jumper to ground for controller mode</td></tr>
         <tr><th scope="row">Haptic stage</th><td>PWM drive</td><td>GP12 through 470 Ω to 2N3904 base</td></tr>
       </tbody>
     </table></div>
@@ -466,7 +466,7 @@
       <caption>Table 3. VGA console connections from the firmware and VGA driver.</caption>
       <thead><tr><th scope="col">Peripheral</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Role select</th><td>GP28</td><td>Leave open for console mode (internal pull-up)</td></tr>
+        <tr><th scope="row">Role select</th><td>GPIO28</td><td>Leave open for console mode (internal pull-up)</td></tr>
         <tr><th scope="row">VGA sync</th><td>HSYNC / VSYNC</td><td>GP16 / GP17</td></tr>
         <tr><th scope="row">VGA green</th><td>Low / high bit</td><td>GP18 through 470 Ω and GP19 through 330 Ω to green</td></tr>
         <tr><th scope="row">VGA blue / red</th><td>One bit each</td><td>GP20 / GP21, each through 330 Ω to its color input</td></tr>
@@ -485,7 +485,7 @@
       <figcaption>Figure 10. Work on the game system's two cores.</figcaption>
     </figure>
     <h3>Startup and Calibration</h3>
-    <p>We flash the same program onto both Picos. At startup, the board with GP28 connected to ground becomes the slingshot. The other becomes the console. We leave the bands at rest until the handle vibrates once to signal that the startup calibration is complete. Two short pulses tell us the slingshot has joined the console’s Wi-Fi network.</p>
+    <p>We flash the same program onto both Picos. At startup, the board with GPIO28 connected to ground becomes the slingshot. The other becomes the console. We leave the bands at rest until the handle vibrates once to signal that the startup calibration is complete. Two short pulses tell us the slingshot has joined the console’s Wi-Fi network.</p>
     <h3>Release Detection</h3>
     <p>One of the trickiest parts was deciding whether the player had released the bands or was just easing up to adjust a shot. We start tracking a pull above 6% power and look for the highest reading in the last 300 ms. If that peak exceeded 12% and the new reading falls below 35% of the peak, the slingshot fires. For example, after an 80% pull, the reading has to drop below 80% * 35% = 28%. By comparing against the most recent peak, we could use the same release logic for a short pull and a full draw. Limiting the search to 300 ms also allows an earlier, stronger pull to drop out of the calculation as the player adjusts their aim. If the player eases back below 6% without meeting the release conditions, the game cancels the shot and nothing is fired.</p>
     <p>We also had to decide which angle to use. If we used the latest angle as the bands snapped forward, the rooster could go somewhere different from where the player had aimed. When the aim jumps by more than 3° in one frame, we hold the last steady angle and power for 15 frames, about a quarter of a second. A release during that time uses the values shown by the dots. Otherwise, we use the angle and power saved at the peak of the pull.</p>
@@ -536,7 +536,7 @@
     <p>One possibility for this reliability issue is that the second solder board and wires near the Pico’s antenna reduced the range. We would need to test the same Pico inside and outside the handle at several fixed distances to tell how much the board placement mattered.</p>
 
     <h3>Aiming and Trajectory Accuracy</h3>
-    <p>One of the main areas we tested was aiming and trajectory accuracy for clean, reliable gameplay. We needed to verify if a shot correctly followed its white dot trajectory preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Saving the last steady aim and power during this interval prevented those movements from shifting the preview. While the player aims, the <a href="#gameplay-preview">dotted preview</a> estimates the rooster’s flight from the current angle and power. At launch, the game switches to a trail of the rooster’s actual positions. The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview.</p>
+    <p>One of the main areas we tested was aiming and trajectory accuracy for clean, reliable gameplay. We needed to verify if a shot correctly followed its white dot trajectory preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Saving the last steady aim and power during this interval prevented those movements from shifting the preview. While the player aims, the dotted preview estimates the rooster’s flight from the current angle and power. At launch, the game switches to a trail of the rooster’s actual positions. The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview.</p>
     <h3>Gameplay and Level Clear</h3>
     <p>Figures 11a and 11b show two moments from the same shot. In the first, the rooster has been fired and the fort is falling apart. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. The second photo captures a later moment in time of the same shot. Much more of the fort has collapsed, and the crowned pig pops for a 5,000-point popup and the score rising from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
     <div class="photo-grid">
