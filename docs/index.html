@@ -289,9 +289,8 @@
       <li><a href="#conclusions">Conclusions</a></li>
       <li><a href="#appendix-a">Appendix A: Permissions</a></li>
       <li><a href="#appendix-code">Appendix B: Code</a></li>
-      <li><a href="#appendix-schematics">Appendix C: Schematics</a></li>
-      <li><a href="#appendix-tasks">Appendix D: Task Breakdown</a></li>
-      <li><a href="#cost">Appendix E: Parts and Cost</a></li>
+      <li><a href="#appendix-tasks">Appendix C: Task Breakdown</a></li>
+      <li><a href="#cost">Appendix D: Parts and Cost</a></li>
       <li><a href="#references">References</a></li>
     </ul>
   </nav>
@@ -496,7 +495,7 @@
     <p>Early in testing, frequent pulses from the slingshot’s vibration motor coincided with repeated disconnects. We suspected that the motor’s current draw was affecting the controller’s supply. We reduced how often the motor ran and used short pulses for feedback. The console plays the sound effects separately through its speaker.</p>
 
     <h3>AI Use</h3>
-    <p>We used AI for the VGA graphics and animations, the physics simulation, and the sound generation for our background music and sound effects. We also used AI as a debugging tool when the Wi-Fi link between the two Picos dropped. At one point we were losing the connection constantly, and AI suggested the cause was our physical hardware rather than the code. In another case, the link dropped whenever the vibration motor ran at full strength. AI suggested the motor was drawing too much current from the same supply as the Pico, so the firmware now has a <code>MOTOR_MAX</code> setting that caps how hard the motor runs. The prompts below are summarized.</p>
+    <p>We used AI for the VGA graphics and animations, the physics simulation, and the sound generation for our background music and sound effects. We also used AI as a debugging tool, for example when we were running out of memory. The VGA board uses about 500 KB of its 520 KB of RAM for the two framebuffers and the cached background, so when we enlarged the Wi-Fi stack&rsquo;s buffers to make the link more reliable, the program no longer fit. AI helped us find room by halving the maximum number of on-screen particles from 128 to 64. We also used AI to format and style this website. The prompts below are summarized.</p>
     <div class="table-wrap"><table><caption>Table 4. AI prompt log.</caption><thead><tr><th scope="col">#</th><th scope="col">Prompt</th><th scope="col">Files (approx. lines)</th></tr></thead><tbody>
 <tr><th scope="row">1</th><td>&ldquo;Make a realistic slingshot game displayed on the VGA screen using our starter code. Take angle and power from serial input. Include a hardcoded level with stone blocks, wooden logs, and ice.&rdquo;</td><td><code>physics.c/.h</code> (~750), <code>render.c/.h</code> and <code>gfx.c/.h</code> (~1,380), <code>game.c/.h</code> (~380)</td></tr>
 <tr><th scope="row">2</th><td>Several follow-ups on the physics: &ldquo;blocks should tip and fall realistically,&rdquo; &ldquo;ice should break more easily than stone,&rdquo; and fixes for pieces left floating after their support broke.</td><td><code>physics.c</code></td></tr>
@@ -557,7 +556,7 @@
     <p>The group approves the video for inclusion on the course youtube channel.</p>
 
     <h2 id="appendix-code">Appendix B: Code</h2>
-    <p>Expand a filename to view its source. The Wi-Fi password in <code>slingshot/link.h</code> is replaced with a placeholder. Set your own before building the firmware for both boards. Not listed: the VGA driver and PIO programs (<code>VGA/</code>), the protothreads header (<code>pt_cornell_rp2040_v1_4.h</code>), and the MPU6050 driver (<code>slingshot/mpu6050.c</code>, <code>mpu6050.h</code>), which come from V. Hunter Adams&#x27;s course demo code (see <a href="#references">References</a>), and <code>pico_sdk_import.cmake</code> from the Pico SDK.</p>
+    <p>Files not listed here (<code>VGA/</code>, <code>pt_cornell_rp2040_v1_4.h</code>, <code>slingshot/mpu6050.c</code> and <code>.h</code>) came from the course demo code.</p>
     <h3>Game console</h3>
 <details><summary>main.c</summary><pre><code>// main.c -- start here. Figures out which board this is, then runs the game on the VGA board.
 // Both boards get flashed the same: GP28 grounded = slingshot (slingshot/sling_board.c takes over),
@@ -4881,10 +4880,7 @@ pico_add_extra_outputs(pico_angry_birds)
 #endif
 </code></pre></details>
 
-    <h2 id="appendix-schematics">Appendix C: Schematics and Wiring</h2>
-    <p>See Hardware Design for the <a href="#controller-wiring">controller wiring and motor circuit</a> and the <a href="#console-wiring">VGA console wiring</a>.</p>
-
-    <h2 id="appendix-tasks">Appendix D: Task Breakdown</h2>
+    <h2 id="appendix-tasks">Appendix C: Task Breakdown</h2>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Team member</th><th scope="col">Contributions</th></tr></thead>
       <tbody>
@@ -4894,7 +4890,7 @@ pico_add_extra_outputs(pico_angry_birds)
       </tbody>
     </table></div>
 
-    <h2 id="cost">Appendix E: Parts and Cost</h2>
+    <h2 id="cost">Appendix D: Parts and Cost</h2>
     <div class="table-wrap"><table class="cost">
       <caption>Table 7. Project purchases and lab-supplied parts.</caption>
       <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Total cost</th></tr></thead>
@@ -4915,7 +4911,6 @@ pico_add_extra_outputs(pico_angry_birds)
       </tbody>
       <tfoot><tr><th scope="row" colspan="2">Total spent</th><td>$35.84</td></tr></tfoot>
     </table></div>
-    <p>DMA is built into the RP2350 on each Pico 2 W, so it adds no separate part cost.</p>
     <h2 id="references">References</h2>
     <ul class="references">
       <li>Erin Catto, <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a></li>
