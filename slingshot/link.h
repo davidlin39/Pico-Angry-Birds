@@ -1,5 +1,5 @@
-// link.h - everything BOTH boards must agree on: Wi-Fi settings, role jumper, and the packet layout.
-// Both boards run the same program, so this file can never get out of sync between them.
+// link.h -- everything both boards have to agree on: Wi-Fi settings, the role jumper, and
+// the packet layout. Both boards build from the same code, so this can't get out of sync.
 #ifndef LINK_H
 #define LINK_H
 

@@ -1,8 +1,5 @@
-// wifi.h -- the VGA board's side of the wireless slingshot (protocol in slingshot/link.h).
-//
-// The VGA board makes the Wi-Fi network, receives the slingshot's sensor packets (100x/s),
-// turns them into power / aim / fire, and sends vibration events back (60x/s).
-// Logic from the tested bird_game.c.
+// wifi.h -- the VGA board's side of the wireless link (packet format is in slingshot/link.h).
+// Takes in the slingshot's sensor packets and sends vibration events back.
 #ifndef WIFI_H
 #define WIFI_H
 

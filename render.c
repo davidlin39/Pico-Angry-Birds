@@ -1,8 +1,6 @@
-// render.c -- draws the moving parts of the game on top of the cached scenery:
-// blocks, pigs, bird, slingshot bands, effects and the on-screen display.
-//
-// Style: flat colors, black outlines (a shape is drawn slightly larger in black,
-// then again in color on top). Blocks and characters can be drawn at any angle.
+// render.c -- draws everything that moves (blocks, pigs, bird, bands, effects, score) on top
+// of the background, which is drawn once and copied in each frame (see Scenery below).
+// Shapes are flat colors with black outlines, and can be drawn at any angle.
 #include "render.h"
 #include "gfx.h"
 #include "game.h"

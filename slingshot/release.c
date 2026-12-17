@@ -1,4 +1,4 @@
-// release.c -- release detection
+// release.c -- release detection (release.h explains how it works).
 #include "release.h"
 #include <string.h>
 

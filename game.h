@@ -1,4 +1,4 @@
-// game.h -- shared constants, plus the game's top-level functions (game.c)
+// game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
 #ifndef GAME_H
 #define GAME_H
 

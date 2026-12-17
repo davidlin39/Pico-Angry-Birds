@@ -1,32 +1,13 @@
-/**
- * Slingshot game -- main (Pico 2 / RP2350)
- *
- * One hardcoded level of blocks and pigs. Aim + power + fire come from the wireless
- * slingshot, or from serial commands (see input.c).
- *
- * SAME .uf2 ON BOTH Pico 2 W BOARDS. Each board picks its job at power-up:
- *   GP28 (pin 34) jumpered to GND -> SLINGSHOT board: sensors + motor, sends over Wi-Fi
- *                                    (slingshot/sling_board.c -- wiring is listed there)
- *   nothing on GP28               -> VGA board: makes the Wi-Fi network, runs the game (this file)
- *
- * VGA board:
- *   Core 0: serial commands, game rules, drawing (one frame per VGA frame, 60 fps),
- *           Wi-Fi in the background (interrupts)
- *   Core 1: physics (one world step per frame, running while core 0 draws)
- *   LED:    on = packets arriving from the slingshot
- *
- * VGA BOARD HARDWARE CONNECTIONS
- *  - GPIO 16 ---> VGA Hsync
- *  - GPIO 17 ---> VGA Vsync
- *  - GPIO 18 ---> 470 ohm resistor ---> VGA Green
- *  - GPIO 19 ---> 330 ohm resistor ---> VGA Green
- *  - GPIO 20 ---> 330 ohm resistor ---> VGA Blue
- *  - GPIO 21 ---> 330 ohm resistor ---> VGA Red
- *  - GND     ---> VGA GND
- *  - GPIO 0/1 (UART0 TX/RX) ---> USB-serial adapter, 115200 baud
- *  - GPIO 4/5/6/7 (SPI0 MISO/CS/SCK/MOSI) ---> MCP4822 DAC, channel A ---> speaker
- *  - Leave GP28 unconnected. Don't use GP23, 24, 25, 29 (the Wi-Fi chip uses them).
- */
+// main.c -- start here. Figures out which board this is, then runs the game on the VGA board.
+// Both boards get flashed the same: GP28 grounded = slingshot (slingshot/sling_board.c takes over),
+// GP28 open = VGA board. Core 0 does serial, game rules and drawing; core 1 does the physics.
+//
+// VGA board wiring:
+//   GP16 -> VGA hsync, GP17 -> VGA vsync, GND -> VGA GND
+//   GP18 -> 470 ohm -> green, GP19 -> 330 ohm -> green
+//   GP20 -> 330 ohm -> blue,  GP21 -> 330 ohm -> red
+//   GP0/GP1 (UART0) -> USB-serial adapter, 115200 baud
+//   GP4/5/6/7 (SPI0 MISO/CS/SCK/MOSI) -> DAC, channel A -> speaker
 
 #include "VGA/vga16_graphics_v3.h"
 #include <stdio.h>

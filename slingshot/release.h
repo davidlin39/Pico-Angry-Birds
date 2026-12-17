@@ -1,11 +1,7 @@
-// release.h -- "did the player let go of the slingshot?"
-//
-// Pulled past AIM_FORCE, then the force fell below RELEASE_DROP of its recent peak within
-// RELEASE_WINDOW_US -> FIRE, with that peak as the power. Easing off slowly -> FIZZLE (no launch).
-//
-// Used by wifi.c on the VGA board.
-// Timestamps are whatever clock took the samples (the slingshot board's own clock over Wi-Fi,
-// so radio delays can't fake or hide a fast release).
+// release.h -- figures out "did the player just let go?"
+// A release is the pull dropping below RELEASE_DROP of its recent peak within
+// RELEASE_WINDOW_US, which fires the shot at the peak power. Easing off slowly = FIZZLE.
+// Timestamps come from the slingshot's own clock, so Wi-Fi delays can't fake a release.
 #ifndef RELEASE_H
 #define RELEASE_H
 

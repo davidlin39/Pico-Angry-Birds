@@ -1,13 +1,6 @@
-// physics.h -- 2D rigid-body physics. Pure C, no VGA / Pico calls, so the same
-// code runs on the Pico and in the desktop test harness.
-//
-// Units: pixels and seconds. Screen coordinates, so +y is DOWN.
-// Positive rotation is clockwise on screen (rolling to the right).
-//
-// The world is a list of rigid bodies: boxes (blocks -- they rotate, topple and
-// slide) and circles (pigs, the bird). Each step finds every touching pair,
-// then solves the contacts with impulses (bounce + friction) and deals damage
-// based on how hard things hit.
+// physics.h -- 2D rigid-body physics.
+// Units are pixels and seconds in screen coordinates, so +y is DOWN and positive rotation
+// is clockwise. Bodies are boxes (the blocks) and circles (the pigs and the bird).
 #ifndef PHYSICS_H
 #define PHYSICS_H
 

@@ -1,8 +1,5 @@
-// input.h -- where the game gets aim / power / fire from.
-//
-// The game only ever calls input_poll(). Right now the values come from serial
-// commands (input_handle_line). Later the same struct will be filled from the
-// slingshot Pico (UART / WiFi) without changing any game code.
+// input.h -- where the game gets aim, power and fire. The game only calls input_poll(),
+// so it doesn't care whether they came from the slingshot or from serial.
 #ifndef INPUT_H
 #define INPUT_H
 

@@ -1,5 +1,5 @@
-// wifi.c -- VGA board: Wi-Fi access point, slingshot packets in, vibration packets out.
-// Receive logic is from the tested bird_game.c.
+// wifi.c -- VGA board Wi-Fi: runs the access point, takes in slingshot packets, and sends
+// vibration packets back.
 #include "wifi.h"
 #include "slingshot/release.h"
 #include "gfx.h"

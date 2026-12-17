@@ -1,14 +1,10 @@
-// physics.c -- 2D rigid-body physics (see physics.h)
-//
-// Each frame is split into SUBSTEPS small steps. Every sub-step:
-//   1. apply gravity
-//   2. find all contacts (box-box, box-circle, circle-circle, anything-ground)
-//   3. solve the contacts with impulses a few times over (bounce + friction)
-//   4. move everything, then nudge overlapping bodies apart
-//   5. apply impact damage, destroy what broke
-//
-// The box-box contact routine follows Erin Catto's Box2D-Lite (separating axis
-// test, then clip the "incident" edge against the "reference" face).
+// physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
+//   1. applies gravity
+//   2. finds everything that's touching
+//   3. solves those contacts a few times over (bounce + friction)
+//   4. moves everything and nudges apart anything still overlapping
+//   5. applies impact damage and removes whatever broke
+// The box-box contact code is based on Erin Catto's Box2D-Lite.
 #include "physics.h"
 #include "game.h"
 

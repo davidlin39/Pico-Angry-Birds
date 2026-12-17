@@ -1,12 +1,10 @@
-// input.c -- where aim / power / fire come from:
-//   1. the wireless slingshot (wifi.c), while it's connected
-//   2. otherwise, serial commands (angle / power)
-// The serial `fire` and `reset` commands work no matter which source is active.
+// input.c -- gets aim, power and fire from the wireless slingshot while it's connected,
+// otherwise from serial commands. Serial "fire" and "reset" always work.
 #include "input.h"
 #include "game.h"
 #include "wifi.h"
 
-// Aim from the slingshot's IMU (same as bird_game.c)
+// Aim from the slingshot's IMU
 #define AIM_GAIN     1.8f    // aim degrees per degree of tilt. The pouch only tilts ~47 deg at the
                              // bottom of a full pull, so 1.8 stretches that to the full 0-85 range.
 #define AIM_SIGN     1.0f    // set to -1.0f if raising the band makes the aim go DOWN
