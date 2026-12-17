@@ -320,6 +320,13 @@
     <p>Here, <var>p</var> is the fraction of full power, from 0 at rest to 1 at full draw. Multiplying by 500 gives the launch speed in pixels per second, and the angle <var>θ</var> divides that speed into horizontal and vertical components. The cosine gives the speed to the right, and the sine gives the speed upward. The vertical component is negative because screen coordinates increase downward. After launch, gravity accelerates the rooster downward at 400 pixels/s².</p>
 
     <h3>Logical Structure</h3>
+    <p>Figure 2 shows the two halves of the system. The Pico in the slingshot reads the load cells and the IMU and sends pull and tilt readings to the game system over Wi-Fi. The game system's Pico runs the game, drives the VGA monitor and speaker, and sends vibration events back to the motor in the handle.</p>
+    <figure class="photo">
+      <a href="images/ab_system_diagram.png" title="Open full-size image">
+        <img loading="lazy" src="images/ab_system_diagram.png" width="3000" height="1240" alt="Block diagram: in the slingshot, two load cells with HX711s and an MPU6050 IMU feed a Pico 2 W that drives a vibration motor. Over Wi-Fi it sends pull and tilt to the game system's Pico 2 W, which drives a VGA monitor and a DAC and speaker and sends vibration events back.">
+      </a>
+      <figcaption>Figure 2. System overview.</figcaption>
+    </figure>
     <figure>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Board</th><th scope="col">Core 0</th><th scope="col">Core 1</th><th scope="col">Peripherals</th></tr></thead>
@@ -344,7 +351,7 @@
       <a href="images/ab_system.jpg" title="Open full-size image">
         <img loading="lazy" src="images/ab_system.jpg" width="1125" height="1500" alt="Blue printed slingshot and wired ball holder beside the breadboard with a VGA cable attached.">
       </a>
-      <figcaption>Figure 2. The console breadboard sits to the left of the slingshot. The controller electronics fit inside the wide blue grip.</figcaption>
+      <figcaption>Figure 3. The console breadboard sits to the left of the slingshot. The controller electronics fit inside the wide blue grip.</figcaption>
     </figure>
 
     <h3>Slingshot Frame and Ball Holder</h3>
@@ -355,20 +362,20 @@
       <a href="images/ab_cad.PNG" title="Open full-size image">
         <img loading="lazy" src="images/ab_cad.PNG" width="1368" height="1424" alt="CAD model showing the two uprights, a wide grip, and the opening for the controller boards.">
       </a>
-      <figcaption>Figure 3a. Final CAD model. The wider grip leaves room for the stacked controller boards.</figcaption>
+      <figcaption>Figure 4a. Final CAD model. The wider grip leaves room for the stacked controller boards.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_slicer.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_slicer.jpeg" width="3024" height="4032" alt="Slingshot model on the print bed in the slicing software.">
       </a>
-      <figcaption>Figure 3b. The final grip and frame in the slicer, before printing.</figcaption>
+      <figcaption>Figure 4b. The final grip and frame in the slicer, before printing.</figcaption>
     </figure>
     </div>
     <figure class="photo holder">
       <a href="images/ab_slingshot.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_slingshot.png" width="1812" height="1650" alt="Slingshot drawing with two load cells, bands running to the IMU-equipped holder, and a board stack above the handle.">
       </a>
-      <figcaption>Figure 3c. Each band pulls on a separate load cell. The IMU moves with the ball holder, and its wires run back to the handle.</figcaption>
+      <figcaption>Figure 4c. Each band pulls on a separate load cell. The IMU moves with the ball holder, and its wires run back to the handle.</figcaption>
     </figure>
 
     <h3>Soldered Controller Boards</h3>
@@ -378,13 +385,13 @@
       <a href="images/ab_old_cad.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_old_cad.jpeg" width="3024" height="4032" alt="First printed slingshot with a narrow blue grip, external wiring, and red bands.">
       </a>
-      <figcaption>Figure 4a. The first printed handle was narrow, so the sensor wires ran down the outside.</figcaption>
+      <figcaption>Figure 5a. The first printed handle was narrow, so the sensor wires ran down the outside.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_breadboards.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_breadboards.jpeg" width="2537" height="3383" alt="Solderless breadboard assembly with two HX711 modules and a Pico next to the VGA adapter.">
       </a>
-      <figcaption>Figure 4b. Breadboard prototype. The two HX711 modules sit along the near edge, where we could easily reach their connections.</figcaption>
+      <figcaption>Figure 5b. Breadboard prototype. The two HX711 modules sit along the near edge, where we could easily reach their connections.</figcaption>
     </figure>
     </div>
     <p>For our second version, we widened the grip and made it hollow. We soldered the components onto two boards, stacked them with the Pico in between, and connected them with short wires. The black board holds the Pico and both HX711s. The blue board connects to the IMU and drives the vibration motor.</p>
@@ -392,25 +399,25 @@
       <a href="images/ab_both_boards.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_both_boards.png" width="2508" height="1517" alt="Wiring diagram of the black board with its Pico and two HX711s and the blue board with IMU connections and a motor driver.">
       </a>
-      <figcaption>Figure 5a. The two boards laid out side by side. BLK and BLU mark connections between boards. We drew the wires on the front so the connections are visible.</figcaption>
+      <figcaption>Figure 6a. The two boards laid out side by side. BLK and BLU mark connections between boards. We drew the wires on the front so the connections are visible.</figcaption>
     </figure>
     <div class="photo-grid">
     <figure class="photo">
       <a href="images/ab_board_side.jpg" title="Open full-size image">
         <img loading="lazy" src="images/ab_board_side.jpg" width="1125" height="1500" alt="Side view of the stacked boards showing the space between them and the connecting wires.">
       </a>
-      <figcaption>Figure 5b. Side view of the stack before we installed it in the grip.</figcaption>
+      <figcaption>Figure 6b. Side view of the stack before we installed it in the grip.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_board_top.jpg" title="Open full-size image">
         <img loading="lazy" src="images/ab_board_top.jpg" width="1500" height="1125" alt="Blue prototyping board on the slingshot with the IMU wires and round vibration motor visible.">
       </a>
-      <figcaption>Figure 5c. The blue board faces outward. The small round motor is visible at the lower right.</figcaption>
+      <figcaption>Figure 6c. The blue board faces outward. The small round motor is visible at the lower right.</figcaption>
     </figure>
     </div>
 
     <h3>Vibration Motor Circuit</h3>
-    <p>The motor in the handle gives the player a vibration cue at launch and on the first impact. <a href="#motor">Figure 6</a> shows how the Pico switches the motor on and off.</p>
+    <p>The motor in the handle gives the player a vibration cue at launch and on the first impact. <a href="#motor">Figure 7</a> shows how the Pico switches the motor on and off.</p>
     <p>We used pulse-width modulation (PWM) to vary the strength of the vibration. Launching gives a 220 ms pulse at full power. The first impact gives a shorter, 120 ms pulse at 80% duty. The slingshot stores these patterns locally, so the console only needs to send the event that occurred.</p>
     <h3 id="controller-wiring">Controller Wiring</h3>
     <p>Each load cell connects to its own HX711. The HX711 excites the bridge, amplifies its small differential output, and converts it to digital counts. The controller Pico reads the pair over separate data and clock connections and reads the MPU6050 over I²C. The IMU supplies the acceleration and rotation data used to estimate the holder angle. The controller sends the resulting tilt and pull measurements to the console over Wi-Fi.</p>
@@ -432,7 +439,7 @@
       <a href="images/ab_buzzer_circuit.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_buzzer_circuit.png" width="1753" height="988" alt="GP12 drives the NPN base through 470 Ω. The vibration motor connects between 5 V and the collector, with a 1N4001 diode across it.">
       </a>
-      <figcaption>Figure 6. The transistor switches the motor on and off. When it turns off, the diode gives the motor current a path to circulate as it decays.</figcaption>
+      <figcaption>Figure 7. The transistor switches the motor on and off. When it turns off, the diode gives the motor current a path to circulate as it decays.</figcaption>
     </figure>
 
     <h3 id="console-wiring">VGA and Audio Interfaces</h3>
@@ -442,13 +449,13 @@
       <a href="images/VGA_plug.png" title="Open full-size image">
         <img loading="lazy" src="images/VGA_plug.png" width="671" height="656" alt="VGA connector showing the sync, ground, red, green, and blue pins.">
       </a>
-      <figcaption>Figure 7a. VGA pinout from V. Hunter Adams’s course materials. The drawing shows the RP2040 version. Our RP2350 circuit uses two pins for green.</figcaption>
+      <figcaption>Figure 8a. VGA pinout from V. Hunter Adams’s course materials. The drawing shows the RP2040 version. Our RP2350 circuit uses two pins for green.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_VGA.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_VGA.png" width="2113" height="1422" alt="Drawing of the console breadboard with the VGA adapter above the Pico and the DAC and audio jack on the right.">
       </a>
-      <figcaption>Figure 7b. Our console layout. The VGA adapter carries the video signal, and the DAC supplies the audio jack.</figcaption>
+      <figcaption>Figure 8b. Our console layout. The VGA adapter carries the video signal, and the DAC supplies the audio jack.</figcaption>
     </figure>
     </div>
     <p>The Pico sends each audio sample to an MCP4822 digital-to-analog converter (DAC) over SPI. Each 16-bit word contains four control bits and a 12-bit sample. We use channel A at unity gain and route its analog output to the audio jack.</p>
@@ -541,19 +548,19 @@
     <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. While the player aims, the <a href="#gameplay-preview">dotted preview</a> estimates the rooster’s flight from the current angle and power. At launch, the game switches to a trail of the rooster’s actual positions. It stops adding dots at the first impact and leaves the trail visible through the collapse until the next rooster is ready. This gives the player time to see where the shot went and adjust their next attempt.</p>
     <p>The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview. We checked this qualitatively and did not measure angle error, calibrate force with known weights, or record the difference between the two paths.</p>
     <h3>Gameplay and Level Clear</h3>
-    <p>Figures 8a and 8b show two moments from the same shot. In the first, the fort is still partly standing, but its supports are giving way. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. By the second photo, much of the fort has collapsed. The crowned pig pops, and a 5,000-point popup appears beside the debris as the score rises from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
+    <p>Figures 9a and 9b show two moments from the same shot. In the first, the fort is still partly standing, but its supports are giving way. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. By the second photo, much of the fort has collapsed. The crowned pig pops, and a 5,000-point popup appears beside the debris as the score rises from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
     <div class="photo-grid">
     <figure class="photo">
       <a href="images/ab_gameplay1.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_gameplay1.jpeg" width="2731" height="2048" alt="The fort tilting apart after the rooster hits, with pigs airborne and a dotted trail across the screen.">
       </a>
-      <figcaption>Figure 8a. After the first shot, pigs are airborne as the fort starts to collapse. The dotted line shows the rooster’s path before impact.</figcaption>
+      <figcaption>Figure 9a. After the first shot, pigs are airborne as the fort starts to collapse. The dotted line shows the rooster’s path before impact.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_gameplay2.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_gameplay2.jpeg" width="3640" height="2730" alt="The structure falls farther and a 5,000-point popup appears among the blocks.">
       </a>
-      <figcaption>Figure 8b. The crowned pig pops as the fort comes down, earning 5,000 points.</figcaption>
+      <figcaption>Figure 9b. The crowned pig pops as the fort comes down, earning 5,000 points.</figcaption>
     </figure>
     </div>
     <p>The level-clear screen shows the final score, the number of roosters used, and the star rating. In this run, we cleared all six pigs in four shots and earned three stars with a score of 34,500.</p>
@@ -561,7 +568,7 @@
       <a href="images/ab_end_game.jpeg" title="Open full-size image">
         <img loading="lazy" src="images/ab_end_game.jpeg" width="4032" height="3024" alt="Level Clear screen with three stars, a score of 34,500, and four roosters used.">
       </a>
-      <figcaption>Figure 9. The level-clear screen awards three stars for clearing the level in four shots.</figcaption>
+      <figcaption>Figure 10. The level-clear screen awards three stars for clearing the level in four shots.</figcaption>
     </figure>
 
     <h3>Safety and Usability</h3>
