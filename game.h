@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
 #ifndef GAME_H
 #define GAME_H
@@ -49,3 +50,4 @@ void game_draw(char *framebuffer);
 bool game_is_aiming(void);
 
 #endif
+////////// END AI-GENERATED CODE //////////

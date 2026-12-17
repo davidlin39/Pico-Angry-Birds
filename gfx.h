@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // gfx.h -- basic drawing functions for the 640x480, 16-color VGA frame buffer.
 // Everything is clipped to the screen, unlike the VGA library's own shape functions,
 // which can write past the buffer.
@@ -48,3 +49,4 @@ void gfx_text(int x, int y, const char *s, int scale, char c);
 void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outline);
 
 #endif
+////////// END AI-GENERATED CODE //////////

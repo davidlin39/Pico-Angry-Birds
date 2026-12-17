@@ -1,3 +1,5 @@
+////////// BEGIN AI-GENERATED CODE //////////
+// The DMA/SPI streaming to the DAC is based on our Lab 2 code.
 // audio.c -- the music and sound effect synth (DAC wiring is in main.c).
 // DMA plays one buffer to the DAC at 25 kHz while an interrupt refills the other.
 // Each sample mixes 4 music voices and up to 3 sound effects, and loud effects
@@ -484,3 +486,4 @@ const song_t song_happy = {
     },
     .bpm = 150,
 };
+////////// END AI-GENERATED CODE //////////

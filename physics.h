@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // physics.h -- 2D rigid-body physics.
 // Units are pixels and seconds in screen coordinates, so +y is DOWN and positive rotation
 // is clockwise. Bodies are boxes (the blocks) and circles (the pigs and the bird).
@@ -90,3 +91,4 @@ void world_wake_all(world_t *w);
 int  world_pigs_alive(const world_t *w);
 
 #endif
+////////// END AI-GENERATED CODE //////////

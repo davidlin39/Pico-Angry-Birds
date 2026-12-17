@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // render.c -- draws everything that moves (blocks, pigs, bird, bands, effects, score) on top
 // of the background, which is drawn once and copied in each frame (see Scenery below).
 // Shapes are flat colors with black outlines, and can be drawn at any angle.
@@ -1066,3 +1067,4 @@ void fx_draw(void) {
         gfx_text_outlined((int)u->x - w / 2, (int)u->y, text, u->scale, u->scale > 1 ? YELLOW : WHITE, BLACK);
     }
 }
+////////// END AI-GENERATED CODE //////////

@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // render.h -- draws one frame of the game into the VGA frame buffer
 #ifndef RENDER_H
 #define RENDER_H
@@ -44,3 +45,4 @@ void fx_popup(float x, float y, int points, int scale);   // floating score text
 void fx_bird_poof(float x, float y);                      // bird disappears in feathers
 
 #endif
+////////// END AI-GENERATED CODE //////////

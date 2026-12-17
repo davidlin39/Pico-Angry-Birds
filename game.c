@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // game.c -- the game rules: aiming, firing, scoring, and clearing the level.
 // No hardware code here, it just asks audio.c and wifi.c for sounds and buzzes.
 #include "game.h"
@@ -326,3 +327,4 @@ void game_draw(char *framebuffer) {
     s.frame = frame;
     render_scene(&s, framebuffer);
 }
+////////// END AI-GENERATED CODE //////////

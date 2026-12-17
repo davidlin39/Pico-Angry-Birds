@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // audio.h -- music and sound effects through the MCP4822 DAC.
 // Runs on DMA and an interrupt
 #ifndef AUDIO_H
@@ -45,3 +46,4 @@ typedef enum {
 void sfx_play(sfx_id_t id, int volume);
 
 #endif
+////////// END AI-GENERATED CODE //////////

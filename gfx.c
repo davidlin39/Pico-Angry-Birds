@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // gfx.c -- the drawing functions from gfx.h.
 #include "gfx.h"
 
@@ -215,3 +216,4 @@ void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outl
     }
     gfx_text(x, y, s, scale, c);
 }
+////////// END AI-GENERATED CODE //////////

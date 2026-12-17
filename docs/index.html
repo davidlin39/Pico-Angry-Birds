@@ -742,7 +742,8 @@ int main() {
     pt_schedule_start;
 }
 </code></pre></details>
-<details><summary>game.h</summary><pre><code>// game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
+<details><summary>game.h</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
 #ifndef GAME_H
 #define GAME_H
 
@@ -793,8 +794,10 @@ void game_draw(char *framebuffer);
 bool game_is_aiming(void);
 
 #endif
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>game.c</summary><pre><code>// game.c -- the game rules: aiming, firing, scoring, and clearing the level.
+<details><summary>game.c</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// game.c -- the game rules: aiming, firing, scoring, and clearing the level.
 // No hardware code here, it just asks audio.c and wifi.c for sounds and buzzes.
 #include &quot;game.h&quot;
 #include &quot;physics.h&quot;
@@ -1122,8 +1125,10 @@ void game_draw(char *framebuffer) {
     s.frame = frame;
     render_scene(&amp;s, framebuffer);
 }
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>physics.h</summary><pre><code>// physics.h -- 2D rigid-body physics.
+<details><summary>physics.h</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// physics.h -- 2D rigid-body physics.
 // Units are pixels and seconds in screen coordinates, so +y is DOWN and positive rotation
 // is clockwise. Bodies are boxes (the blocks) and circles (the pigs and the bird).
 #ifndef PHYSICS_H
@@ -1215,8 +1220,10 @@ void world_wake_all(world_t *w);
 int  world_pigs_alive(const world_t *w);
 
 #endif
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>physics.c</summary><pre><code>// physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
+<details><summary>physics.c</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
 //   1. applies gravity
 //   2. finds everything that&#x27;s touching
 //   3. solves those contacts a few times over (bounce + friction)
@@ -1875,8 +1882,10 @@ void world_step(world_t *w, float dt) {
         }
     }
 }
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>render.h</summary><pre><code>// render.h -- draws one frame of the game into the VGA frame buffer
+<details><summary>render.h</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// render.h -- draws one frame of the game into the VGA frame buffer
 #ifndef RENDER_H
 #define RENDER_H
 
@@ -1922,8 +1931,10 @@ void fx_popup(float x, float y, int points, int scale);   // floating score text
 void fx_bird_poof(float x, float y);                      // bird disappears in feathers
 
 #endif
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>render.c</summary><pre><code>// render.c -- draws everything that moves (blocks, pigs, bird, bands, effects, score) on top
+<details><summary>render.c</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// render.c -- draws everything that moves (blocks, pigs, bird, bands, effects, score) on top
 // of the background, which is drawn once and copied in each frame (see Scenery below).
 // Shapes are flat colors with black outlines, and can be drawn at any angle.
 #include &quot;render.h&quot;
@@ -2991,8 +3002,10 @@ void fx_draw(void) {
         gfx_text_outlined((int)u-&gt;x - w / 2, (int)u-&gt;y, text, u-&gt;scale, u-&gt;scale &gt; 1 ? YELLOW : WHITE, BLACK);
     }
 }
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>gfx.h</summary><pre><code>// gfx.h -- basic drawing functions for the 640x480, 16-color VGA frame buffer.
+<details><summary>gfx.h</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// gfx.h -- basic drawing functions for the 640x480, 16-color VGA frame buffer.
 // Everything is clipped to the screen, unlike the VGA library&#x27;s own shape functions,
 // which can write past the buffer.
 #ifndef GFX_H
@@ -3042,8 +3055,10 @@ void gfx_text(int x, int y, const char *s, int scale, char c);
 void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outline);
 
 #endif
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>gfx.c</summary><pre><code>// gfx.c -- the drawing functions from gfx.h.
+<details><summary>gfx.c</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// gfx.c -- the drawing functions from gfx.h.
 #include &quot;gfx.h&quot;
 
 #include &lt;math.h&gt;
@@ -3260,6 +3275,7 @@ void gfx_text_outlined(int x, int y, const char *s, int scale, char c, char outl
     }
     gfx_text(x, y, s, scale, c);
 }
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
 <details><summary>input.h</summary><pre><code>// input.h -- where the game gets aim, power and fire. The game only calls input_poll(),
 // so it doesn&#x27;t care whether they came from the slingshot or from serial.
@@ -3642,7 +3658,8 @@ void wifi_draw_overlay(char *framebuffer) {
     }
 }
 </code></pre></details>
-<details><summary>audio.h</summary><pre><code>// audio.h -- music and sound effects through the MCP4822 DAC.
+<details><summary>audio.h</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// audio.h -- music and sound effects through the MCP4822 DAC.
 // Runs on DMA and an interrupt
 #ifndef AUDIO_H
 #define AUDIO_H
@@ -3689,8 +3706,11 @@ typedef enum {
 void sfx_play(sfx_id_t id, int volume);
 
 #endif
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
-<details><summary>audio.c</summary><pre><code>// audio.c -- the music and sound effect synth (DAC wiring is in main.c).
+<details><summary>audio.c</summary><pre><code>////////// BEGIN AI-GENERATED CODE //////////
+// The DMA/SPI streaming to the DAC is based on our Lab 2 code.
+// audio.c -- the music and sound effect synth (DAC wiring is in main.c).
 // DMA plays one buffer to the DAC at 25 kHz while an interrupt refills the other.
 // Each sample mixes 4 music voices and up to 3 sound effects, and loud effects
 // turn the music down for a moment so you can hear them.
@@ -4176,6 +4196,7 @@ const song_t song_happy = {
     },
     .bpm = 150,
 };
+////////// END AI-GENERATED CODE //////////
 </code></pre></details>
     <h3>Slingshot controller</h3>
 <details><summary>slingshot/link.h</summary><pre><code>// link.h -- everything both boards have to agree on: Wi-Fi settings, the role jumper, and

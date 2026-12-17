@@ -1,3 +1,4 @@
+////////// BEGIN AI-GENERATED CODE //////////
 // physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
 //   1. applies gravity
 //   2. finds everything that's touching
@@ -657,3 +658,4 @@ void world_step(world_t *w, float dt) {
         }
     }
 }
+////////// END AI-GENERATED CODE //////////
