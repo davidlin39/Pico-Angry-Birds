@@ -1,6 +1,5 @@
 // link.h - everything BOTH boards must agree on: Wi-Fi settings, role jumper, and the packet layout.
 // Both boards run the same program, so this file can never get out of sync between them.
-// (From the tested wireless prototype; VIBE_PIG added.)
 #ifndef LINK_H
 #define LINK_H
 

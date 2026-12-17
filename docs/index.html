@@ -4160,7 +4160,6 @@ const song_t song_happy = {
     <h3>Slingshot controller</h3>
 <details><summary>slingshot/link.h</summary><pre><code>// link.h - everything BOTH boards must agree on: Wi-Fi settings, role jumper, and the packet layout.
 // Both boards run the same program, so this file can never get out of sync between them.
-// (From the tested wireless prototype; VIBE_PIG added.)
 #ifndef LINK_H
 #define LINK_H
 
@@ -4882,8 +4881,8 @@ target_link_libraries(  pico_angry_birds
 pico_add_extra_outputs(pico_angry_birds)
 </code></pre></details>
 <details><summary>lwipopts.h</summary><pre><code>// lwipopts.h - settings for the lwIP network stack (required by pico_cyw43_arch_lwip_*).
-// From the wireless prototype, but trimmed hard: the game leaves very little RAM free, and the
-// boards only ever send tiny UDP packets to each other.
+// Trimmed hard: the game leaves very little RAM free, and the boards only ever send tiny
+// UDP packets to each other.
 //   VGA board       = Wi-Fi access point, 192.168.4.1
 //   Slingshot board = joins that network,  192.168.4.2  (set in CMakeLists.txt)
 #ifndef _LWIPOPTS_H
