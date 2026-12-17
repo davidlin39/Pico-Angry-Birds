@@ -9,18 +9,18 @@
 typedef struct {
     float angle_deg;  // aim angle above horizontal, ANGLE_MIN_DEG..ANGLE_MAX_DEG
     float power;      // pull strength, 0.0 .. 1.0
-    bool  fire;       // true exactly once per fire request
-    bool  reset;      // true exactly once per reset request (rebuild level)
+    bool  fire;       // true once each time the player fires
+    bool  reset;      // true once each time a reset is asked for (rebuilds the level)
 } slingshot_input_t;
 
 void input_init(void);
 
-// Copy the current input. The fire/reset flags are consumed (cleared) by this call.
+// Grab the current input. Reading it clears the fire/reset flags.
 void input_poll(slingshot_input_t *out);
 
 // --- serial backend ---
-// Parse one typed line (e.g. "angle 45", "power 80", "fire") and write a
-// human-readable reply into `reply`.
+// Handle one typed line (like "angle 45", "power 80" or "fire") and write a
+// short reply into `reply` to print back.
 void input_handle_line(const char *line, char *reply, size_t reply_len);
 
 #endif

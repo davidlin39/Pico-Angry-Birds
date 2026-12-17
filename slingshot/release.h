@@ -29,8 +29,8 @@ typedef struct {
 // Forget everything (e.g. the link dropped mid-pull).
 void release_reset(release_t *r);
 
-// Feed one new load cell sample (+ the IMU angle at that moment). On REL_FIRE, *fire_power and
-// *fire_angle = the power and angle at the peak just before letting go (not during the snap).
+// Feed in one new load cell sample (plus the IMU angle right then). On REL_FIRE, *fire_power and
+// *fire_angle get the power and angle from the peak right before letting go (not mid-snap).
 release_event_t release_feed(release_t *r, uint32_t t_us, float power, float angle,
                              float *fire_power, float *fire_angle);
 

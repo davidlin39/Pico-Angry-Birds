@@ -113,7 +113,7 @@ static void on_vibe_packet(void *arg, struct udp_pcb *pcb, struct pbuf *p, const
 // =====================================================================
 //                         load cells (HX711)
 // =====================================================================
-// Minimal HX711 load-cell amplifier driver (bit-banged, channel A, gain 128).
+// A tiny HX711 driver. Always on channel A at gain 128.
 typedef struct {
     unsigned int dat;   // HX711 DAT (DOUT) -> Pico input
     unsigned int sck;   // HX711 SCK        <- Pico output
@@ -318,7 +318,7 @@ static void core1_sensors(void) {
     while (true) {
         uint64_t now = time_us_64();
         if (imu_found() && now >= next_imu_us) {
-            next_imu_us = now + 1000;             // 1 kHz, like slingshot.c
+            next_imu_us = now + 1000;             // 1 kHz
             imu_poll();
             uint32_t s = spin_lock_blocking(shared_lock);
             shared.comp_deg = imu_angle_deg();    // 0 = pouch level

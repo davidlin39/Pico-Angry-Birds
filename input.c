@@ -10,9 +10,9 @@
 #define AIM_SIGN     1.0f    // set to -1.0f if raising the band makes the aim go DOWN
 #define MAX_AIM_DEG 85.0f
 
-// Freeze the aim when the pouch snaps on release. The load cells only update 10x/s, so the
-// release is detected up to ~0.1 s late; in that gap the aim would follow the snap.
-// Real aiming is slow; a snap moves the aim more than SNAP_DEG in one frame (1/60 s).
+// Freeze the aim when the pouch snaps forward on release. The load cells only update 10x/s,
+// so we can notice the release up to ~0.1 s late, and until then the aim would follow the snap.
+// Real aiming is slow, so anything that moves more than SNAP_DEG in one frame counts as a snap.
 #define SNAP_DEG     3.0f    // aim jump in one frame that counts as a snap, not aiming
 #define HOLD_FRAMES  15      // how long to hold the last good aim after a snap (15 = 0.25 s)
 
@@ -67,7 +67,7 @@ void input_poll(slingshot_input_t *out) {
         out->angle_deg = s_angle_deg;
     }
     out->reset     = s_reset;
-    s_fire  = false;  // one-shot
+    s_fire  = false;  // only fire once
     s_reset = false;
 }
 

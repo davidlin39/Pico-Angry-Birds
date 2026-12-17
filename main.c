@@ -18,7 +18,7 @@
 #include "pico/sync.h"
 #include "hardware/clocks.h"
 
-// Protothreads header defines globals, so include it in exactly ONE .c file.
+// The protothreads header defines globals, so it can only be included in one .c file.
 #include "pt_cornell_rp2040_v1_4.h"
 
 #include "game.h"
@@ -121,7 +121,7 @@ int main() {
     if (gpio_get(ROLE_PIN) == 0) run_slingshot(core1_stack, sizeof core1_stack);   // never returns
 
     initVGA();
-    wifi_init();       // MUST come after initVGA: VGA grabs fixed PIO state machines, Wi-Fi takes what's left
+    wifi_init();       // has to come after initVGA: VGA grabs specific PIO state machines, Wi-Fi gets what's left
     input_init();
     audio_init();
     music_play(&song_happy);
