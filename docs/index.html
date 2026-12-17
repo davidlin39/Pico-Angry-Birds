@@ -198,11 +198,12 @@
     .photo a { display: block; cursor: zoom-in; }
     .photo img { width: 100%; height: auto; box-sizing: border-box; background: white; }
     .photo figcaption { line-height: 1.5; color: #514f48; }
-    .hero .gameplay-preview { margin: 0 auto; padding: 24px 16px 0; max-width: 720px; text-align: center; }
-    .gameplay-preview img { display: block; margin: 0 auto; width: auto; max-width: 100%; max-height: 48svh; object-fit: contain; }
-    .photo.overview { max-width: 440px; }
+    .photo.overview { max-width: 420px; }
     .photo.holder { max-width: 530px; }
-    .photo-grid { display: grid; grid-template-columns: 9fr 16fr; gap: 18px; margin: 24px 0; }
+    .photo.gameplay-preview, .photo.schematic-detail { max-width: 620px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 24px 0; }
+    .photo-grid .photo img { aspect-ratio: 4 / 3; object-fit: contain; }
+    .photo-grid.variants .photo img { aspect-ratio: 4 / 5; }
     .photo-grid figure { margin: 0; min-width: 0; }
     .photo-grid.console { grid-template-columns: 1fr 1.45fr; }
 
@@ -229,18 +230,11 @@
     .cost td:last-child, .cost th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
     .cost tfoot { background: #e8f5e1; font-weight: 700; }
     .equation { font-family: Georgia, serif; font-size: 1.08em; }
-    .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .flow section { border-top: 4px solid var(--grass-dark); background: #f2f7ec; padding: 15px; }
-    .flow section:last-child { border-color: var(--sky-deep); background: #eaf6fc; }
-    .flow h4 { margin-top: 0; }
-    .flow p { font-size: 15px; margin: 8px 0; }
-    .link-flow { text-align: center; font-size: 15px; margin: 0; padding: 12px 4px; border-bottom: 1px solid var(--rule); }
     @media(max-width: 900px) {
       nav { max-height: none; }
       .diagram:target { width: 96vw; margin-left: calc(50% - 48vw); }
     }
     @media(max-width: 560px) {
-      .flow { grid-template-columns: 1fr; }
       .hero-inner { align-items: flex-start; }
       .hero svg { width: 54px; height: 54px; }
       h1 { font-size: 30px; }
@@ -255,12 +249,6 @@
 <body>
 
   <header class="hero">
-    <figure class="photo gameplay-preview" id="gameplay-preview">
-      <a href="images/ab_screen.jpg" title="Open full-size image">
-        <img fetchpriority="high" src="images/ab_screen.jpg" width="1500" height="1125" alt="Monitor showing a dotted trajectory at 45 degrees and 50 percent power, with a lookout and a three-story fort.">
-      </a>
-      <figcaption>Figure 1. Aiming preview on the VGA display at 45° and 50% power.</figcaption>
-    </figure>
     <div class="hero-inner">
       <!-- the rooster, drawn in SVG so there is no image file to lose -->
       <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -313,24 +301,24 @@
     <p>In <em>Angry Birds</em>, you drag a finger across a screen to aim. We wanted to see how the game would feel if we could actually pull back the bands and let go. For our version, <em>Pico de Gallo</em>, we built a slingshot that measures how hard we pull and how we tilt the ball holder.</p>
     <p>One Raspberry Pi Pico 2 W sits inside the handle and sends those readings over Wi-Fi to a second Pico 2 W at the monitor. As we aim, a dotted line shows where the rooster is headed. When we release the bands, the rooster takes off. We can hear the impact through the speaker and feel it through a vibration motor in the handle.</p>
 
-    <figure class="photo overview">
-      <a href="images/ab_system.jpg" title="Open full-size image">
-        <img src="images/ab_system.jpg" width="1125" height="1500" alt="Blue printed slingshot and wired ball holder beside the breadboard with a VGA cable attached.">
+    <figure class="photo gameplay-preview" id="gameplay-preview">
+      <a href="images/ab_screen.jpg" title="Open full-size image">
+        <img fetchpriority="high" src="images/ab_screen.jpg" width="1500" height="1125" alt="Monitor showing a dotted trajectory at 45 degrees and 50 percent power, with a lookout and a three-story fort.">
       </a>
-      <figcaption>Figure 2. The console breadboard sits to the left of the slingshot. The controller electronics fit inside the wide blue grip.</figcaption>
+      <figcaption>Figure 1. Aiming preview on the VGA display at 45° and 50% power.</figcaption>
     </figure>
 
     <h2 id="high-level">High Level Design</h2>
-    <h3>Designing the game</h3>
+    <h3>Game Concept and Level Design</h3>
     <p>We built one level with six pigs, a wooden lookout, and a three-story fort. We wanted players to have a reason to aim for the supports. Hitting a pig directly clears one target, but breaking an ice pillar can bring a whole section of the fort down with it.</p>
-    <h3>Turning a pull into a shot</h3>
+    <h3>Launch Power and Velocity</h3>
     <p>We use one load cell on each arm of the slingshot. At startup, we average 15 readings from each sensor with the bands at rest. Subtracting that average from later readings gives us the change on each side, <var>c</var><sub>1</sub> and <var>c</var><sub>2</sub>. We add their magnitudes so the two readings can’t cancel each other out.</p>
     <p class="equation">Pull fraction &nbsp; <var>p</var> = min(1, (|<var>c</var><sub>1</sub>| + |<var>c</var><sub>2</sub>|) / 200,000)</p>
-    <p>We set full power at a combined 200,000 counts. For example, a total of 100,000 counts gives 50% power and a launch speed of 250 pixels per second. We only needed a consistent way to scale the shot, so we kept the readings in sensor counts.</p>
+    <p>The firmware treats a combined 200,000 counts as a full draw. This gives the game a single reference for scaling both sensors to the same 0–100% power range and caps the speed if the player pulls harder. The value is a game calibration constant in raw sensor counts. At 100,000 counts, the shot is at half power and launches at 250 pixels per second.</p>
     <p>To measure tilt, we used the accelerometer and gyroscope in an MPU6050 inertial measurement unit (IMU). The accelerometer gives a good estimate of tilt when the holder is still, but it also picks up the motion of our hand. The gyroscope follows quick rotations well, but small errors build up over time. A complementary filter combines the two. We update the angle using the gyro and gradually correct it using the direction of gravity.</p>
     <p>The holder rotates through less than the range we wanted on screen. We multiply its tilt by 1.8 and limit the resulting aim angle <var>θ</var> to 0–85°. With a maximum speed of 500 pixels per second, the two starting velocity components are</p>
     <p class="equation"><var>v</var><sub>x</sub> = 500<var>p</var> cos <var>θ</var> &nbsp;&nbsp;&nbsp; <var>v</var><sub>y</sub> = −500<var>p</var> sin <var>θ</var></p>
-    <p>The minus sign points the rooster upward because screen coordinates increase downward. We set gravity to 400 pixels/s².</p>
+    <p>Here, <var>p</var> is the fraction of full power, from 0 at rest to 1 at full draw. Multiplying by 500 gives the launch speed in pixels per second, and the angle <var>θ</var> divides that speed into horizontal and vertical components. The cosine gives the speed to the right, and the sine gives the speed upward. The vertical component is negative because screen coordinates increase downward. After launch, gravity accelerates the rooster downward at 400 pixels/s².</p>
 
     <h3>Logical Structure</h3>
     <figure>
@@ -343,39 +331,63 @@
     </table></div>
     <figcaption>Table 1. Work assigned to each core on the two Pico 2 W boards.</figcaption></figure>
 
-<figure>
-      <div class="flow">
-        <section><h4>Handheld controller</h4>
-          <p>Two load cells → two HX711s → tared pull readings</p>
-          <p>Holder-mounted MPU6050 → filtered tilt</p>
-          <p>Feedback event → PWM → transistor → vibration motor</p></section>
-        <section><h4>Game console</h4>
-          <p>Sensor snapshot → release detector → launch</p>
-          <p>World update → display snapshot → VGA</p>
-          <p>Collision events → scoring, audio, and vibration commands</p></section>
-      </div>
-      <p class="link-flow"><b>Controller → console</b> &nbsp; UDP 4760 · pull, tilt, timestamp, status<br>
-      <b>Console → controller</b> &nbsp; UDP 4761 · vibration event and sequence</p>
-      <figcaption>Figure 3. Both boards run the same firmware. The GP28 jumper selects which side of the wireless link each board implements.</figcaption>
-    </figure>
+    <p>The two Picos run the same firmware. The GP28 jumper selects the handheld controller or the VGA console. The controller sends pull and tilt readings over Wi-Fi, and the console sends back cues for the vibration motor.</p>
+    <p>We use UDP to send these updates as small, independent packets. A lost sensor packet does not delay the next one, which carries a more recent view of the player’s aim.</p>
 
-    <h3>Hardware and software tradeoffs</h3>
-    <p>Using two Picos let us move the slingshot independently of the console. The tradeoff was that the game had to recognize a release from readings sent over Wi-Fi. A brief delay matters here because the holder can snap forward and change angle before the load cells register that we let go.</p>
-    <p>On the console, we used two framebuffers so we could draw one frame while the monitor displayed the other. Together they take 307,200 bytes. We kept the display at 16 colors so that two pixels fit in each byte, leaving room for the game and audio data.</p>
+    <h3>Hardware and Software Tradeoffs</h3>
+    <p>Separating the controller from the console gives the player room to move, but the game has to account for sensor and network delays when choosing the angle at release. We also chose a 16-color VGA format so two pixels fit in one byte. That let us keep two framebuffers in memory and draw the next frame while the current one was being displayed.</p>
+
+    <h3>Inspiration and Intellectual Property</h3>
+    <p>Rovio’s <em>Angry Birds</em> inspired the game mechanics. <em>Pico de Gallo</em> uses our own title, rooster artwork, level design, and synthesized audio.</p>
 
     <h2 id="hardware">Hardware Design</h2>
-    <h3>The slingshot and ball holder</h3>
+    <figure class="photo overview">
+      <a href="images/ab_system.jpg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_system.jpg" width="1125" height="1500" alt="Blue printed slingshot and wired ball holder beside the breadboard with a VGA cable attached.">
+      </a>
+      <figcaption>Figure 2. The console breadboard sits to the left of the slingshot. The controller electronics fit inside the wide blue grip.</figcaption>
+    </figure>
+
+    <h3>Slingshot Frame and Ball Holder</h3>
     <p>We mounted a load cell on each upright of our 3D-printed frame and tied a rubber band from each cell to the ball holder. Pulling back bends the two metal bars slightly. Each HX711 board amplifies the small change in voltage from one load cell and converts it to a digital reading.</p>
-    <p>We taped the IMU to the back of the ball holder. We could then hold the grip upright and change our aim just by tilting the holder. Mounting the IMU on the grip would have missed that motion.</p>
+    <p>We taped the IMU to the back of the ball holder so it would tilt with the part the player actually moves. The player can keep the grip upright and change the aim by rotating the holder. The CAD design went through two versions. The first used a narrow, solid grip with the wires routed outside. The second widened the grip and added a cavity for the two stacked boards, which moved the wiring out of the player’s way.</p>
+    <div class="photo-grid variants">
+    <figure class="photo">
+      <a href="images/ab_cad.PNG" title="Open full-size image">
+        <img loading="lazy" src="images/ab_cad.PNG" width="1368" height="1424" alt="CAD model showing the two uprights, a wide grip, and the opening for the controller boards.">
+      </a>
+      <figcaption>Figure 3a. Final CAD model. The wider grip leaves room for the stacked controller boards.</figcaption>
+    </figure>
+    <figure class="photo">
+      <a href="images/ab_slicer.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_slicer.jpeg" width="3024" height="4032" alt="Slingshot model on the print bed in the slicing software.">
+      </a>
+      <figcaption>Figure 3b. The final grip and frame in the slicer, before printing.</figcaption>
+    </figure>
+    </div>
     <figure class="photo holder">
       <a href="images/ab_slingshot.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_slingshot.png" width="1812" height="1650" alt="Slingshot drawing with two load cells, bands running to the IMU-equipped holder, and a board stack above the handle.">
       </a>
-      <figcaption>Figure 4. Each band pulls on a separate load cell. The IMU moves with the ball holder, and its wires run back to the handle.</figcaption>
+      <figcaption>Figure 3c. Each band pulls on a separate load cell. The IMU moves with the ball holder, and its wires run back to the handle.</figcaption>
     </figure>
 
-    <h3>From two breadboards to a handheld controller</h3>
+    <h3>Soldered Controller Boards</h3>
     <p>Our first slingshot had a narrow, solid handle. We built the controller on two solderless breadboards and used string to tie the sensor wires along the outside of the grip. This made it easy to change connections while testing each sensor, but we had to manage a bundle of wires every time we picked up the slingshot.</p>
+    <div class="photo-grid variants">
+    <figure class="photo">
+      <a href="images/ab_old_cad.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_old_cad.jpeg" width="3024" height="4032" alt="First printed slingshot with a narrow blue grip, external wiring, and red bands.">
+      </a>
+      <figcaption>Figure 4a. The first printed handle was narrow, so the sensor wires ran down the outside.</figcaption>
+    </figure>
+    <figure class="photo">
+      <a href="images/ab_breadboards.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_breadboards.jpeg" width="2537" height="3383" alt="Solderless breadboard assembly with two HX711 modules and a Pico next to the VGA adapter.">
+      </a>
+      <figcaption>Figure 4b. Breadboard prototype. The two HX711 modules sit along the near edge, where we could easily reach their connections.</figcaption>
+    </figure>
+    </div>
     <p>For our second version, we widened the grip and made it hollow. We soldered the components onto two boards, stacked them with the Pico in between, and connected them with short wires. The black board holds the Pico and both HX711s. The blue board connects to the IMU and drives the vibration motor.</p>
     <figure class="photo">
       <a href="images/ab_both_boards.png" title="Open full-size image">
@@ -398,61 +410,100 @@
     </figure>
     </div>
 
-    <h3>Vibration feedback</h3>
-    <p>We wanted the player to feel when the rooster left the slingshot and when it hit something. We used a 2N3904 transistor as a switch so the motor could draw current from the supply. GP12 controls the transistor through a 470 Ω base resistor. The diode across the motor gives the current a path to follow when the transistor switches off, limiting the voltage spike. <a href="#motor">Figure 7</a> shows the circuit.</p>
+    <h3>Vibration Motor Circuit</h3>
+    <p>The motor in the handle gives the player a vibration cue at launch and on the first impact. <a href="#motor">Figure 6</a> shows how the Pico switches the motor on and off.</p>
     <p>We used pulse-width modulation (PWM) to vary the strength of the vibration. Launching gives a 220 ms pulse at full power. The first impact gives a shorter, 120 ms pulse at 80% duty. The slingshot stores these patterns locally, so the console only needs to send the event that occurred.</p>
-    <h3>VGA and audio connections</h3>
+    <h3 id="controller-wiring">Controller Wiring</h3>
+    <p>Each load cell connects to its own HX711. The HX711 excites the bridge, amplifies its small differential output, and converts it to digital counts. The controller Pico reads the pair over separate data and clock connections and reads the MPU6050 over I²C. The IMU supplies the acceleration and rotation data used to estimate the holder angle. The controller sends the resulting tilt and pull measurements to the console over Wi-Fi.</p>
+    <p>The motor draws current from the 5 V supply through the 2N3904 switching transistor. The 470 Ω resistor limits current from the GPIO into the transistor’s base. When the transistor turns off, the 1N4001 flyback diode gives the motor current a path to decay. The controller peripherals share the controller Pico’s ground. The pin labels in the table are GPIO names.</p>
+    <div class="table-wrap"><table>
+      <caption>Table 2. Slingshot controller connections from the firmware and load-cell board labels.</caption>
+      <thead><tr><th scope="col">Device</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">HX711 #1</th><td>DAT / SCK</td><td>GP2 / GP3</td></tr>
+        <tr><th scope="row">HX711 #2</th><td>DAT / SCK</td><td>GP14 / GP15</td></tr>
+        <tr><th scope="row">Load cells</th><td>Bridge excitation and differential output</td><td>Each cell to its own HX711’s E+, E−, A+, A− terminals</td></tr>
+        <tr><th scope="row">MPU6050</th><td>SDA / SCL</td><td>GP26 / GP27, I²C1</td></tr>
+        <tr><th scope="row">Sensor power</th><td>VCC / GND</td><td>3V3(OUT) / GND on each sensor board</td></tr>
+        <tr><th scope="row">Role select</th><td>GP28</td><td>Jumper to ground for controller mode</td></tr>
+        <tr><th scope="row">Haptic stage</th><td>PWM drive</td><td>GP12 through 470 Ω to 2N3904 base</td></tr>
+      </tbody>
+    </table></div>
+    <figure id="motor" class="photo schematic-detail">
+      <a href="images/ab_buzzer_circuit.png" title="Open full-size image">
+        <img loading="lazy" src="images/ab_buzzer_circuit.png" width="1753" height="988" alt="GP12 drives the NPN base through 470 Ω. The vibration motor connects between 5 V and the collector, with a 1N4001 diode across it.">
+      </a>
+      <figcaption>Figure 6. The transistor switches the motor on and off. When it turns off, the diode gives the motor current a path to circulate as it decays.</figcaption>
+    </figure>
+
+    <h3 id="console-wiring">VGA and Audio Interfaces</h3>
     <p>We used the course VGA adapter to connect the second Pico to the monitor. GP16 and GP17 provide horizontal and vertical sync. Red and blue each use one pin and a 330 Ω resistor. Green uses two pins with different resistors, 470 Ω and 330 Ω, so we can produce four green levels. Together, the three channels give us 2 × 4 × 2 = 16 colors.</p>
     <div class="photo-grid console">
     <figure class="photo">
       <a href="images/VGA_plug.png" title="Open full-size image">
         <img loading="lazy" src="images/VGA_plug.png" width="671" height="656" alt="VGA connector showing the sync, ground, red, green, and blue pins.">
       </a>
-      <figcaption>Figure 6a. VGA pinout from V. Hunter Adams’s course materials. The drawing shows the RP2040 version. Our RP2350 circuit uses two pins for green.</figcaption>
+      <figcaption>Figure 7a. VGA pinout from V. Hunter Adams’s course materials. The drawing shows the RP2040 version. Our RP2350 circuit uses two pins for green.</figcaption>
     </figure>
     <figure class="photo">
       <a href="images/ab_VGA.png" title="Open full-size image">
         <img loading="lazy" src="images/ab_VGA.png" width="2113" height="1422" alt="Drawing of the console breadboard with the VGA adapter above the Pico and the DAC and audio jack on the right.">
       </a>
-      <figcaption>Figure 6b. Our console layout. The VGA adapter carries the video signal, and the DAC supplies the audio jack.</figcaption>
+      <figcaption>Figure 7b. Our console layout. The VGA adapter carries the video signal, and the DAC supplies the audio jack.</figcaption>
     </figure>
     </div>
     <p>The Pico sends each audio sample to an MCP4822 digital-to-analog converter (DAC) over SPI. Each 16-bit word contains four control bits and a 12-bit sample. We use channel A at unity gain and route its analog output to the audio jack.</p>
+    <p>The console Pico receives the controller data, simulates the game, and produces video and audio. The VGA adapter routes the sync and color signals to the monitor. Its resistors set the analog color levels. The DAC converts digital samples into an analog signal, and the audio jack carries that signal to the speaker.</p>
+    <div class="table-wrap"><table>
+      <caption>Table 3. VGA console connections from the firmware and VGA driver.</caption>
+      <thead><tr><th scope="col">Peripheral</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Role select</th><td>GP28</td><td>Leave open for console mode (internal pull-up)</td></tr>
+        <tr><th scope="row">VGA sync</th><td>HSYNC / VSYNC</td><td>GP16 / GP17</td></tr>
+        <tr><th scope="row">VGA green</th><td>Low / high bit</td><td>GP18 through 470 Ω and GP19 through 330 Ω to green</td></tr>
+        <tr><th scope="row">VGA blue / red</th><td>One bit each</td><td>GP20 / GP21, each through 330 Ω to its color input</td></tr>
+        <tr><th scope="row">MCP4822</th><td>CS / SCK / SDI</td><td>GP5 / GP6 / GP7 (SPI0). GP4 is configured as RX, but the DAC does not send readback</td></tr>
+        <tr><th scope="row">Audio output</th><td>DAC channel A</td><td>Audio jack and speaker input, with shared console ground</td></tr>
+        <tr><th scope="row">Serial debug</th><td>UART0 TX / RX</td><td>GP0 / GP1 to an optional USB–UART adapter, 115,200 baud</td></tr>
+      </tbody>
+    </table></div>
 
     <h2 id="design">Software Design</h2>
-    <h3>Starting the game</h3>
+    <h3>Startup and Calibration</h3>
     <p>We flash the same program onto both Picos. At startup, the board with GP28 connected to ground becomes the slingshot. The other becomes the console. We leave the bands at rest until the handle vibrates once to signal that the startup calibration is complete. Two short pulses tell us the slingshot has joined the console’s Wi-Fi network.</p>
-    <h3>Detecting a release</h3>
+    <h3>Release Detection</h3>
     <p>One of the trickiest parts was deciding whether the player had released the bands or was just easing up to adjust a shot. We start tracking a pull above 6% power and look for the highest reading in the last 300 ms. If that peak exceeded 12% and the new reading falls below 35% of the peak, the game fires. For example, after an 80% pull, the reading has to drop below 28%. If the player eases back below 6% without meeting the release conditions, the game cancels the shot.</p>
     <p>We also had to decide which angle to use. If we used the latest angle as the bands snapped forward, the rooster could go somewhere different from where the player had aimed. When the aim jumps by more than 3° in one frame, we hold the last steady angle and power for 15 frames, about a quarter of a second. A release during that time uses the values shown by the dots. Otherwise, we use the angle and power saved at the peak of the pull.</p>
-    <h3>Communication between the Picos</h3>
+    <h3>Wireless Communication</h3>
     <p>The console creates its own Wi-Fi network, so we can play without an external router. Every 10 ms, the connected slingshot sends a UDP packet containing the latest load-cell readings, tilt, and sensor status. We used UDP because the game needs the most recent aim. If a packet is lost, the next one brings the current readings, although a brief peak between packets can be missed.</p>
     <p>The load cells update more slowly than the radio sends packets. To avoid counting the same reading several times, we include a sample number that changes whenever either HX711 has new data. The console uses the slingshot’s timestamp to measure the drop in pull, so the release window follows when the sample was taken.</p>
     <p>For vibration, the console sends the most recent event back to the slingshot. It repeats the event with the same sequence number until another event occurs. This gives the controller several chances to receive a command while making the motor buzz just once.</p>
-    <h3>Flight and collisions</h3>
+    <h3>Flight Simulation and Collision Response</h3>
     <p>While we aim, the game draws the dotted arc by stepping a virtual rooster forward under gravity. After release, the game uses the same starting position and velocity, then accounts for drag and collisions. We divide each game frame into eight smaller steps so a fast-moving rooster travels a shorter distance between collision checks.</p>
-    <p>We model the rooster and pigs as circles and the blocks as rectangles that can rotate. We first rule out objects that are too far apart to touch. For the remaining pairs, we find where they meet and apply an impulse at the contact point. Hitting the end of a plank makes it turn, while hitting near the center tends to push it straight back. Ice breaks more easily than stone, which makes the middle floor a good target.</p>
+    <p>We drew on our Lab 2 Galton board, where each update moved the balls and checked for collisions. For this game, we extended that idea to handle circular birds and pigs alongside rectangular blocks that can rotate. We first rule out objects that are too far apart to touch. For the remaining pairs, we find the contact point and apply an impulse there. A hit near the end of a plank tends to rotate it, while a hit near the center mostly pushes it. The box contact calculation follows Erin Catto’s <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a> approach.</p>
     <p>Once a stack settles, the game puts nearly stationary objects to sleep to save processing time. This caused a visible bug. A block could stay suspended after the piece underneath it broke. We fixed it by waking the remaining objects whenever a piece disappears. Gravity then pulls down anything that lost its support.</p>
-    <p>After each shot, the game waits for the rooster to stop, leave the screen, or reach the time limit before reloading. Clearing all six pigs earns a star rating based on the number of shots used.</p>
-    <h3>Drawing the game on VGA</h3>
-    <p>Three programmable I/O (PIO) state machines generate horizontal sync, vertical sync, and pixel colors. Direct memory access (DMA) feeds pixels to the display and alternates between the two framebuffers. We draw the background once at startup and copy it into each new frame before adding the characters, blocks, and score.</p>
+    <p>After each shot, the game waits for the rooster to stop, leave the screen, or reach the time limit before reloading. Clearing all six pigs earns three stars in four shots or fewer, two stars in five or six shots, and one star in seven shots or more.</p>
+    <h3>VGA Rendering</h3>
+    <p>Three programmable I/O (PIO) state machines generate horizontal sync, vertical sync, and pixel colors. Direct memory access (DMA) feeds pixels to the display while the game draws into a second framebuffer. Using 16 colors lets us store two pixels per byte. The two framebuffers together use 307,200 bytes. We draw the background once at startup and copy it into each frame before adding the moving objects and score.</p>
     <p>Core 0 runs the game and serial protothreads. Before starting the next physics update, it copies the current object positions and angles. Core 1 then updates the world while Core 0 draws from that copy. This keeps a moving block from changing position halfway through a drawing pass. If physics takes longer than a display refresh, the game draws the previous view again.</p>
-    <h3>Music and sound effects</h3>
+    <h3>Code and Designs from Other Sources</h3>
+    <p>We used the course VGA and protothreads libraries and adapted the course MPU6050 and UDP examples. The VGA library credits Adafruit GFX and its font sources. The collision design also draws on our Lab 2 Galton board and Erin Catto’s <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a>.</p>
+    <p>The <a href="#references">References</a> link to the course materials and software we used.</p>
+
+    <h3>Audio Synthesis and Feedback</h3>
     <p>We synthesize the melody, harmony, bass, and drums on the console. Up to three effects can play over the music at once. We briefly lower the music during loud effects so the player can hear a block break or a pig pop. DMA sends one buffer of 256 samples to the DAC while the processor refills the other. At 25 kHz, each buffer holds 10.24 ms of sound.</p>
 
-    <h3>Code and Designs From Others</h3>
-    <p>We used the course VGA and protothread libraries and adapted the MPU6050 and UDP examples. Our box collision routine follows Erin Catto’s <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a> approach to finding contact points. The course VGA library also credits Adafruit GFX and its font sources.</p>
-    <h3>What we changed during testing</h3>
-    <p>The first bands we bought were too stiff to draw comfortably, so we switched to lighter rubber bands. We also ran into a startup problem when the Pico reset in the middle of an IMU read. The IMU could keep the I²C data line low, preventing the next read. Our startup code pulses the clock line up to nine times and sends a stop condition before trying to communicate again.</p>
+    <p>Early in testing, frequent pulses from the slingshot’s vibration motor coincided with repeated disconnects. We suspected that the motor’s current draw was affecting the controller’s supply. We reduced how often the motor ran and used short pulses for feedback. The console plays the sound effects separately through its speaker.</p>
+
     <h3>AI Use</h3>
     <p>We used generative AI to write the initial physics engine and parts of the graphics code, including the shading and character animations. We developed the Wi-Fi link, load-cell interface, IMU processing, and vibration controls. During integration, we reviewed the code, simplified sections, and added comments. We also used ChatGPT to trace how the firmware works and to help draft, edit, and format this report.</p>
 
     <h2 id="results">Results</h2>
-    <h3>Testing the subsystems independently</h3>
+    <h3>Subsystem Verification</h3>
     <p>We first tested the two load cells separately. We could see both readings over USB serial, so we could pull on one band at a time and check that its reading changed. We then tilted the holder to check the IMU. Testing each sensor on the breadboards made it easier to trace a problem to a particular device or wire before we soldered everything together.</p>
-    <p>In parallel, we tested the game by typing an angle and power into the serial console. We could repeat the same shot while working on the physics and graphics. The <a href="#gameplay-preview">photo at the top</a> shows the aiming preview during a serial test. Once both sides worked independently, we used the slingshot to aim and release a shot over Wi-Fi.</p>
+    <p>In parallel, we tested the game by typing an angle and power into the serial console. We could repeat the same shot while working on the physics and graphics. The <a href="#gameplay-preview">photo in the introduction</a> shows the aiming preview during a serial test. Once both sides worked independently, we used the slingshot to aim and release a shot over Wi-Fi.</p>
 
-    <div class="table-wrap"><table><caption>Table 2. Functional checks during development.</caption><thead><tr><th scope="col">Stage</th><th scope="col">What we checked</th><th scope="col">What we learned</th></tr></thead><tbody>
+    <div class="table-wrap"><table><caption>Table 4. Functional checks during development.</caption><thead><tr><th scope="col">Stage</th><th scope="col">What we checked</th><th scope="col">What we learned</th></tr></thead><tbody>
 <tr><th scope="row">Serial prototype</th><td>Changed aim and launched a bird using serial commands.</td><td>The game could simulate a shot independently of the physical controller.</td></tr>
 <tr><th scope="row">First load cell</th><td>Applied tension to its band and checked the corresponding reading.</td><td>The first bridge and HX711 responded to pull.</td></tr>
 <tr><th scope="row">Second load cell</th><td>Checked the second channel independently before combining the counts.</td><td>Both sides contributed a usable signal.</td></tr>
@@ -460,13 +511,16 @@
 <tr><th scope="row">Integrated game</th><td>Drew the holder back, aimed with the VGA preview, and released.</td><td>The console launched the rooster and displayed the ensuing flight and impacts.</td></tr>
 <tr><th scope="row">Wireless range</th><td>Moved the boards farther apart.</td><td>The link occasionally dropped at larger separations.</td></tr>
 </tbody></table></div>
-    <h3 id="range">Wireless reliability</h3>
+    <h3>Prototype and Integration Testing</h3>
+    <p>Our first rubber bands made the holder hard to draw smoothly. We switched to lighter bands so it was easier to vary the pull while aiming. We also found that a reset during an IMU read could leave the I²C data line held low. To recover, the firmware pulses the clock up to nine times and sends a stop condition before reinitializing the IMU. This lets the controller recover at startup without requiring the user to unplug the sensor.</p>
+
+    <h3 id="range">Wireless Reliability</h3>
     <p>We occasionally lost the connection when we moved the slingshot farther from the console. After 300 ms without a valid packet, the console displays a warning and clears the last pull. This prevents a reading from before the disconnect from triggering a shot when the boards reconnect.</p>
     <p>One possibility is that the second solder board and wires near the Pico’s antenna reduced the range. We would need to test the same Pico inside and outside the handle at several fixed distances to tell how much the board placement mattered.</p>
 
-    <h3>Speed of Execution</h3>
+    <h3>Execution Timing</h3>
     <div class="table-wrap"><table>
-      <caption>Table 3. Nominal rates and time intervals from the firmware.</caption>
+      <caption>Table 5. Nominal rates and time intervals from the firmware.</caption>
       <thead><tr><th scope="col">Operation</th><th scope="col">Nominal setting</th><th scope="col">Timing implication</th></tr></thead>
       <tbody>
         <tr><th scope="row">IMU polling</th><td>1 kHz target</td><td>Approximately 1 ms between scheduled polls</td></tr>
@@ -477,22 +531,20 @@
         <tr><th scope="row">Audio</th><td>25,000 samples/s, 256 samples per buffer</td><td>10.24 ms per buffer at the configured clock</td></tr>
       </tbody>
     </table></div>
-    <p>Table 3 gives the rates set in the firmware. The load cells can take about 100 ms to produce a new reading, even though we send a packet every 10 ms. This helps explain why the screen can follow a quick change in tilt before the game recognizes a release.</p>
-    <h3>Accuracy</h3>
-    <p>We checked that the aim and power responded to the player’s movements. We did not measure the angle against a reference or calibrate the load cells with known weights. The dotted arc is also an estimate. It leaves out drag and uses larger time steps than the flight simulation, so a shot near the edge of a block can land slightly differently than the preview suggests.</p>
+    <p>Table 5 gives the rates set in the firmware. The load cells can take about 100 ms to produce a new reading, even though we send a packet every 10 ms. This helps explain why the screen can follow a quick change in tilt before the game recognizes a release.</p>
+    <h3>Aiming and Trajectory Accuracy</h3>
+    <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. After launch, the game plots the rooster’s actual position until its first contact and keeps that dotted trail visible until the next shot. This gives the player time to see where the shot went and adjust their next attempt.</p>
+    <p>The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview. We checked this qualitatively and did not measure angle error, calibrate force with known weights, or record the difference between the two paths.</p>
     <h3>Safety and Usability</h3>
-    <p>We chose a lightweight ping-pong ball and switched to bands that were easier to pull. The physical ball still needs a clear path and a backstop. Our proposed setup used a net to catch it. On screen, the dotted arc and power bar let players adjust their aim before releasing. The vibration cues give feedback without requiring them to look down at the handle.</p>
+    <p>The game can be played with the holder empty. If a ping-pong ball is used during a demonstration, we recommend aiming into a catch net in a clear area, with the path kept free of people, equipment, and breakable objects.</p>
+    <p>We printed the final frame with denser infill so it would better withstand the pull of the bands. We also switched to lighter bands. They made the controller easier to draw and reduced the load on the printed frame.</p>
+    <p>We soldered the handheld controller connections and enclosed the boards in the grip. We covered the inline wire splices with heat-shrink tubing to keep the bare conductors insulated. For example, we used heat shrink where the vibration motor leads were extended to reach the solder board. During play, the on-screen arc and power bar help players aim, and vibration confirms a launch or impact without requiring them to look down.</p>
 
     <h2 id="conclusions">Conclusions</h2>
-    <h3>Results vs. Expectations</h3>
-    <p>We set out to play a slingshot game by pulling back real bands. By the final demonstration, we could aim with the holder, launch a rooster, and knock down a structure on the VGA screen. Getting the shot to match the last steady preview was harder than getting any one sensor to work. The IMU and load cells updated at different rates, and the biggest change in angle happened just as we let go.</p>
-    <p>For a second version, we would first test the antenna placement before deciding how to arrange the boards inside the handle. We would also record the pull readings and holder angle during repeated shots. That would help us tune the release threshold and see how often the game mistakes a quick adjustment for a release.</p>
-
-    <h3>Applicable Standards</h3>
-    <p>We used the course VGA adapter and targeted 640 × 480 at 60 Hz. The two boards communicate over 2.4 GHz Wi-Fi with WPA2. The application sends datagrams using UDP (RFC 768). The Pico 2 W carries FCC ID 2ABCB-PICO2W. Our testing focused on gameplay. We did not independently verify signal timing or emissions.</p>
-
-    <h3>Intellectual Property</h3>
-    <p>Rovio’s <em>Angry Birds</em> inspired the gameplay. We created our own title, rooster artwork, level layout, and synthesized sounds. We list the course examples and libraries we used in the design sections and references. We did not conduct a patent search.</p>
+    <p>We set out to play a video game by pulling back a physical slingshot. By the final demonstration, we could aim with the holder, launch a rooster, and knock down a structure on the VGA screen. The hardest part was making the shot follow the last steady aim. The IMU and load cells update at different rates, and the holder moves most abruptly just as the player lets go.</p>
+    <p>For a second version, we would test the radio range with the controller inside and outside the handle before fixing the board layout. We would also log repeated shots to measure how closely the flight follows the preview and how often a quick adjustment triggers an unintended shot.</p>
+    <p>The console targets 640 × 480 VGA at 60 Hz. The two Picos communicate over 2.4 GHz Wi-Fi with WPA2 and use UDP (RFC 768) for game messages. Gameplay testing verified that the monitor displayed the game and that the controllers exchanged data. We did not independently measure the video timing or RF emissions.</p>
+    <p>We reused course libraries and adapted course examples. We also used Box2D-Lite as a reference for the box contact calculation. Our graphics, level, and audio were created for this project, and we did not conduct a patent search. The <a href="#references">References</a> identify the external sources.</p>
 
     <h2 id="appendix-a">Appendix A: Permissions</h2>
     <p>The group approves this report for inclusion on the course website.</p>
@@ -4824,42 +4876,7 @@ pico_add_extra_outputs(pico_angry_birds)
 </code></pre></details>
 
     <h2 id="appendix-schematics">Appendix C: Schematics and Wiring</h2>
-    <p>The <a href="#hardware">Hardware Design section</a> shows how the slingshot, solder boards, and VGA console are wired.</p>
-    <p>Pin numbers below are RP2350 GPIO names, not physical header positions. Each peripheral shares its own Pico’s ground. The two Pico boards exchange data by radio.</p>
-    <div class="table-wrap"><table>
-      <caption>Table 4. Slingshot controller connections from the firmware and load-cell board labels.</caption>
-      <thead><tr><th scope="col">Device</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">HX711 #1</th><td>DAT / SCK</td><td>GP2 / GP3</td></tr>
-        <tr><th scope="row">HX711 #2</th><td>DAT / SCK</td><td>GP14 / GP15</td></tr>
-        <tr><th scope="row">Load cells</th><td>Bridge excitation and differential output</td><td>Each cell to its own HX711’s E+, E−, A+, A− terminals</td></tr>
-        <tr><th scope="row">MPU6050</th><td>SDA / SCL</td><td>GP26 / GP27, I²C1</td></tr>
-        <tr><th scope="row">Sensor power</th><td>VCC / GND</td><td>3V3(OUT) / GND on each sensor board</td></tr>
-        <tr><th scope="row">Role select</th><td>GP28</td><td>Jumper to ground for controller mode</td></tr>
-        <tr><th scope="row">Haptic stage</th><td>PWM drive</td><td>GP12 through 470 Ω to 2N3904 base</td></tr>
-      </tbody>
-    </table></div>
-    <figure id="motor" class="photo ">
-      <a href="images/ab_buzzer_circuit.png" title="Open full-size image">
-        <img loading="lazy" src="images/ab_buzzer_circuit.png" width="1753" height="988" alt="GP12 drives the NPN base through 470 Ω. The vibration motor connects between 5 V and the collector, with a 1N4001 diode across it.">
-      </a>
-      <figcaption>Figure 7. The transistor switches the motor on and off. When it turns off, the diode gives the motor current a path to circulate as it decays.</figcaption>
-    </figure>
-
-    <div class="table-wrap"><table>
-      <caption>Table 5. VGA console connections from the firmware and VGA driver.</caption>
-      <thead><tr><th scope="col">Peripheral</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Role select</th><td>GP28</td><td>Leave open for console mode (internal pull-up)</td></tr>
-        <tr><th scope="row">VGA sync</th><td>HSYNC / VSYNC</td><td>GP16 / GP17</td></tr>
-        <tr><th scope="row">VGA green</th><td>Low / high bit</td><td>GP18 through 470 Ω and GP19 through 330 Ω to green</td></tr>
-        <tr><th scope="row">VGA blue / red</th><td>One bit each</td><td>GP20 / GP21, each through 330 Ω to its color input</td></tr>
-        <tr><th scope="row">MCP4822</th><td>CS / SCK / SDI</td><td>GP5 / GP6 / GP7 (SPI0). GP4 is configured as RX, but the DAC does not send readback</td></tr>
-        <tr><th scope="row">Audio output</th><td>DAC channel A</td><td>Audio jack and speaker input, with shared console ground</td></tr>
-        <tr><th scope="row">Serial debug</th><td>UART0 TX / RX</td><td>GP0 / GP1 to an optional USB–UART adapter, 115,200 baud</td></tr>
-      </tbody>
-    </table></div>
-    <!-- Verify the DAC supply, LDAC connection, and audio-jack contacts against the assembled console. -->
+    <p>See Hardware Design for the <a href="#controller-wiring">controller wiring and motor circuit</a> and the <a href="#console-wiring">VGA console wiring</a>.</p>
 
     <h2 id="appendix-tasks">Appendix D: Task Breakdown</h2>
     <div class="table-wrap"><table>
@@ -4873,18 +4890,30 @@ pico_add_extra_outputs(pico_angry_birds)
 
     <h2 id="cost">Appendix E: Parts and Cost</h2>
     <div class="table-wrap"><table class="cost">
-      <caption>Table 6. Bill of materials.</caption>
-      <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Cost</th></tr></thead>
+      <caption>Table 6. Project purchases and lab-supplied parts.</caption>
+      <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Total cost</th></tr></thead>
       <tbody>
         <tr><th scope="row">Load cells</th><td>2</td><td>$7.88</td></tr>
         <tr><th scope="row">HX711 boards</th><td>2</td><td>$11.44</td></tr>
         <tr><th scope="row">Vibration motor</th><td>1</td><td>$3.90</td></tr>
         <tr><th scope="row">Rubber bands</th><td>1</td><td>$6.95</td></tr>
         <tr><th scope="row">Ping-pong balls</th><td>1</td><td>$5.67</td></tr>
+        <tr><th scope="row">Raspberry Pi Pico 2 W</th><td>2</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">MPU6050 IMU module</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">2N3904 NPN transistor (BJT)</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">1N4001 flyback diode</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">VGA adapter PCB</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">MCP4822 DAC</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">Audio jack</th><td>1</td><td>Free (lab)</td></tr>
+        <tr><th scope="row">CAD</th><td>1 set</td><td>Free (lab)</td></tr>
       </tbody>
-      <tfoot><tr><th scope="row" colspan="2">Total</th><td>$35.84</td></tr></tfoot>
+      <tfoot><tr><th scope="row" colspan="2">Total spent</th><td>$35.84</td></tr></tfoot>
     </table></div>
+    <p>DMA is built into the RP2350 on each Pico 2 W, so it adds no separate part cost.</p>
     <h2 id="references">References</h2>
+    <ul class="references">
+      <li>Erin Catto, <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a></li>
+    </ul>
     <h3>Datasheets</h3>
     <ul class="references">
       <li><a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf">RP2350 Datasheet</a></li>
