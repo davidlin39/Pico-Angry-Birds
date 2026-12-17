@@ -1,4 +1,4 @@
-// release.c -- release detection
+// release.c -- release detection (release.h explains how it works).
 #include "release.h"
 #include <string.h>
 
@@ -28,7 +28,7 @@ release_event_t release_feed(release_t *r, uint32_t t_us, float power, float ang
     int i = recent_peak(r, t_us);
     float peak = r->p[i];
     if (peak > AIM_FORCE * 2 && power < peak * RELEASE_DROP) {
-        r->pulling = false;          // FAST drop -> launch with the strength AND angle from just before letting go
+        r->pulling = false;          // dropped fast: launch with the power and angle from right before letting go
         *fire_power = peak;
         *fire_angle = r->a[i];
         return REL_FIRE;

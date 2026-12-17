@@ -1,4 +1,4 @@
-// gfx.c -- clipped drawing primitives (see gfx.h)
+// gfx.c -- the drawing functions from gfx.h.
 #include "gfx.h"
 
 #include <math.h>

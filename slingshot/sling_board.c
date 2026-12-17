@@ -1,25 +1,18 @@
-// sling_board.c - the SLINGSHOT board (GP28 jumpered to GND): reads the sensors and sends them over Wi-Fi.
+// sling_board.c -- the slingshot board (GP28 jumpered to GND). Core 1 reads the sensors
+// nonstop, and core 0 sends them to the VGA board over Wi-Fi 100x a second and runs the motor.
 //
-// WIRING
-//   Load cell 1:  DAT -> GP2  (pin 4)    SCK -> GP3  (pin 5)
-//   Load cell 2:  DAT -> GP14 (pin 19)   SCK -> GP15 (pin 20)
-//   MPU6050:      SDA -> GP26 (pin 31)   SCL -> GP27 (pin 32)
-//   Role jumper:  GP28 (pin 34) -> GND (pin 33)
-//   All sensor boards VCC -> 3V3(OUT) (pin 36), GND -> GND
-//   Vibration motor: GP12 (pin 16) -> 470 ohm -> 2N3904 base; emitter -> GND; collector -> motor blue;
-//                    motor red -> VBUS (pin 40); 1N4001 across the motor, stripe toward 5V.
-//                    NOTE: VBUS only has 5 V when USB is plugged in. On battery, take the motor's + from VSYS (pin 39).
+// At power-up, don't touch it for ~2 s while the load cells zero themselves. One buzz means
+// it's calibrated, two means it found the VGA board. The USB port prints the readings for debugging.
 //
-// CORES
-//   core 1: reads the sensors nonstop (IMU complementary filter at 1 kHz, HX711s whenever ready)
-//   core 0: Wi-Fi - sends the latest readings to the VGA board 100x per second, prints them on USB serial
-//
-// AT POWER-UP: don't touch the slingshot for ~2 s while the load cells tare. (The IMU needs no calibration.)
-//
-// LED:    off = calibrating,  fast blink = looking for the VGA board,  slow blink = connected and sending
-// MOTOR:  short tick = calibration done (you can touch it now), double tick = connected to the VGA board,
-//         then whatever the game asks for (kick on launch, thud on the first hit, ...)
-// SERIAL: this board's own USB port prints the readings 10x per second, even when the VGA board is off.
+// Wiring:
+//   Load cell 1:   DAT -> GP2  (pin 4)    SCK -> GP3  (pin 5)
+//   Load cell 2:   DAT -> GP14 (pin 19)   SCK -> GP15 (pin 20)
+//   MPU6050:       SDA -> GP26 (pin 31)   SCL -> GP27 (pin 32)
+//   Role jumper:   GP28 (pin 34) -> GND (pin 33)
+//   Sensor boards: VCC -> 3V3(OUT) (pin 36), GND -> GND
+//   Motor: GP12 (pin 16) -> 470 ohm -> 2N3904 base, emitter -> GND, collector -> motor blue,
+//          motor red -> VBUS (pin 40), or VSYS (pin 39) when running on battery.
+//          1N4001 across the motor, stripe toward 5V.
 
 #include <math.h>
 #include <stdio.h>
@@ -120,7 +113,7 @@ static void on_vibe_packet(void *arg, struct udp_pcb *pcb, struct pbuf *p, const
 // =====================================================================
 //                         load cells (HX711)
 // =====================================================================
-// Minimal HX711 load-cell amplifier driver (bit-banged, channel A, gain 128).
+// A tiny HX711 driver. Always on channel A at gain 128.
 typedef struct {
     unsigned int dat;   // HX711 DAT (DOUT) -> Pico input
     unsigned int sck;   // HX711 SCK        <- Pico output
@@ -193,12 +186,8 @@ static void tare_cells(void) {
 // =====================================================================
 //                         IMU (MPU6050)
 // =====================================================================
-// Aim angle from the MPU6050: complementary filter. Never blocks: if the IMU
-// isn't connected, imu_found() is false.
-//
-// Wiring:
-//   MPU6050:  SDA -> GP26 (pin 31)  SCL -> GP27 (pin 32)   VCC -> 3V3(OUT) (pin 36)   GND -> GND
-//
+// Aim angle from the MPU6050, using a complementary filter. It never blocks: if the IMU
+// isn't connected, imu_found() just returns false.
 // 0 degrees = pouch held level (gravity straight along -Y). No calibration needed at power-up.
 // ---------------- settings ----------------
 #define GYRO_SIGN      -1.0f   // sign of gyro X vs. the accel angle; flip if the angle lags/fights when you move it
@@ -329,7 +318,7 @@ static void core1_sensors(void) {
     while (true) {
         uint64_t now = time_us_64();
         if (imu_found() && now >= next_imu_us) {
-            next_imu_us = now + 1000;             // 1 kHz, like slingshot.c
+            next_imu_us = now + 1000;             // 1 kHz
             imu_poll();
             uint32_t s = spin_lock_blocking(shared_lock);
             shared.comp_deg = imu_angle_deg();    // 0 = pouch level

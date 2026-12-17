@@ -1,14 +1,10 @@
-// physics.c -- 2D rigid-body physics (see physics.h)
-//
-// Each frame is split into SUBSTEPS small steps. Every sub-step:
-//   1. apply gravity
-//   2. find all contacts (box-box, box-circle, circle-circle, anything-ground)
-//   3. solve the contacts with impulses a few times over (bounce + friction)
-//   4. move everything, then nudge overlapping bodies apart
-//   5. apply impact damage, destroy what broke
-//
-// The box-box contact routine follows Erin Catto's Box2D-Lite (separating axis
-// test, then clip the "incident" edge against the "reference" face).
+// physics.c -- the physics engine. Each frame is SUBSTEPS small steps, and each one:
+//   1. applies gravity
+//   2. finds everything that's touching
+//   3. solves those contacts a few times over (bounce + friction)
+//   4. moves everything and nudges apart anything still overlapping
+//   5. applies impact damage and removes whatever broke
+// The box-box contact code is based on Erin Catto's Box2D-Lite.
 #include "physics.h"
 #include "game.h"
 
@@ -37,7 +33,7 @@
 #define DAMAGE_SCALE    0.0011f  // damage = (impact - min) * effective_mass * scale
 #define RUBBLE_DAMAGE   0.30f    // blocks hitting blocks / the ground do only this fraction...
 #define CRUSH_DAMAGE    0.75f    // ...but pigs are squishy: they take this fraction from them
-#define HIT_EVENT_MIN   4.0f     // damage needed to emit an EV_HIT
+#define HIT_EVENT_MIN   4.0f     // damage needed to count as an EV_HIT (dust and splinters)
 #define SMASH_KEEP      0.70f    // fraction of its speed the bird keeps when it smashes a block
 
 #define WAKE_SPEED      14.0f    // px/s; contact this fast with an awake body wakes a sleeper
@@ -299,7 +295,7 @@ static void collide_box_box(obj_t *A, obj_t *B) {
     v2 dA = v(dot(dp, ax), dot(dp, ay));      // B's centre in A's frame
     v2 dB = v(dot(dp, bx), dot(dp, by));      // A->B offset in B's frame
 
-    // |A^T B|
+    // how lined up the two boxes' axes are (abs of A^T B)
     float c11 = fabsf(dot(ax, bx)), c12 = fabsf(dot(ax, by));
     float c21 = fabsf(dot(ay, bx)), c22 = fabsf(dot(ay, by));
 

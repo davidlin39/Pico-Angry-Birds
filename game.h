@@ -1,4 +1,4 @@
-// game.h -- shared constants, plus the game's top-level functions (game.c)
+// game.h -- constants the whole game shares, plus the game functions main.c calls (in game.c).
 #ifndef GAME_H
 #define GAME_H
 
@@ -34,9 +34,9 @@
 //   game_physics()            advance the physics one frame   (second core)
 //   game_draw(framebuffer)    draw the frame                  (first core)
 //
-// game_physics() and game_draw() may run at the same time on different cores:
-// drawing uses a snapshot taken in game_begin_frame(). game_begin_frame() must
-// only be called while game_physics() is NOT running.
+// game_physics() and game_draw() can run at the same time on different cores, since
+// drawing uses a snapshot taken in game_begin_frame(). Just don't call
+// game_begin_frame() while game_physics() is still running.
 // ---------------------------------------------------------------------
 #include "input.h"
 

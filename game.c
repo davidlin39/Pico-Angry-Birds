@@ -1,7 +1,5 @@
-// game.c -- game rules: aiming, firing, scoring, level clear.
-//
-// No hardware calls in here, so the same code runs on the Pico and in the
-// desktop test harness.
+// game.c -- the game rules: aiming, firing, scoring, and clearing the level.
+// No hardware code here, it just asks audio.c and wifi.c for sounds and buzzes.
 #include "game.h"
 #include "physics.h"
 #include "render.h"

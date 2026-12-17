@@ -1,8 +1,5 @@
-// wifi.h -- the VGA board's side of the wireless slingshot (protocol in slingshot/link.h).
-//
-// The VGA board makes the Wi-Fi network, receives the slingshot's sensor packets (100x/s),
-// turns them into power / aim / fire, and sends vibration events back (60x/s).
-// Logic from the tested bird_game.c.
+// wifi.h -- the VGA board's side of the wireless link (packet format is in slingshot/link.h).
+// Takes in the slingshot's sensor packets and sends vibration events back.
 #ifndef WIFI_H
 #define WIFI_H
 
@@ -11,13 +8,13 @@
 #include <stdint.h>
 #include "slingshot/link.h"   // VIBE_* event names
 
-// Start the access point. Call once, AFTER initVGA() (VGA claims fixed PIO state machines,
-// the Wi-Fi chip takes whatever's left). If it fails the game still runs, just without Wi-Fi.
+// Start the access point. Call this once, after initVGA() (VGA claims specific PIO state
+// machines and the Wi-Fi chip gets whatever's left). If it fails, the game still runs without Wi-Fi.
 void wifi_init(void);
 
 typedef struct {
     bool  linked;        // packets arriving from the slingshot right now
-    bool  imu_ok;        // the slingshot's IMU is working (else: use another aim source)
+    bool  imu_ok;        // the slingshot's IMU is working (if not, aim some other way)
     float power;         // 0..1, live pull strength
     float angle_deg;     // raw IMU tilt from the slingshot (input.c applies gain / sign / limits)
     bool  fire;          // the player just let go fast

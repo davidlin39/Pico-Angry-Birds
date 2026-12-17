@@ -1,4 +1,4 @@
-// lwipopts.h - settings for the lwIP network stack (required by pico_cyw43_arch_lwip_*).
+// lwipopts.h -- settings for the lwIP network stack (required by pico_cyw43_arch_lwip_*).
 // The boards only ever send tiny UDP packets to each other.
 //   VGA board       = Wi-Fi access point, 192.168.4.1
 //   Slingshot board = joins that network,  192.168.4.2  (set in CMakeLists.txt)

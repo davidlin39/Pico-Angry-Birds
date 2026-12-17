@@ -1,7 +1,5 @@
-// audio.h -- synthesized music through the MCP4822 DAC (SPI0, channel A).
-//
-// Samples are computed in a DMA interrupt and streamed to the DAC by DMA,
-// so the game loop never has to feed the speaker.
+// audio.h -- music and sound effects through the MCP4822 DAC.
+// Runs on DMA and an interrupt
 #ifndef AUDIO_H
 #define AUDIO_H
 

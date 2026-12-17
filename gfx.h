@@ -1,9 +1,6 @@
-// gfx.h -- drawing primitives for the 640x480, 16-color VGA frame buffer.
-//
-// Everything here is clipped to the screen and writes straight into a frame
-// buffer (2 pixels per byte, 320 bytes per row), so it is safe for shapes that
-// hang off any edge. The VGA library's own shape functions are not used: they
-// don't clip everywhere and can write outside the buffer.
+// gfx.h -- basic drawing functions for the 640x480, 16-color VGA frame buffer.
+// Everything is clipped to the screen, unlike the VGA library's own shape functions,
+// which can write past the buffer.
 #ifndef GFX_H
 #define GFX_H
 

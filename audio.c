@@ -1,20 +1,7 @@
-// audio.c -- music synthesizer streamed to the MCP4822 DAC.
-//
-// HARDWARE (same wiring as lab 2)
-//  - GPIO 4 (MISO), 5 (CS), 6 (SCK), 7 (MOSI) ---> MCP4822, SPI0
-//  - DAC channel A ---> speaker / amplifier
-//
-// How it works:
-//   Two sample buffers take turns. DMA channel 0 streams buffer 0 to the DAC
-//   (one sample per DMA-timer tick, 25 kHz) while buffer 1 waits; when it
-//   finishes it chains to channel 1 and raises an interrupt, and the
-//   interrupt refills buffer 0. Then the same in reverse. The interrupt runs
-//   every ~10 ms and takes a small fraction of that.
-//
-//   Each sample = sum of 4 music voices (melody, harmony, bass, drums) plus
-//   up to 3 sound-effect voices. Each voice has a phase accumulator (pitch),
-//   a waveform and a volume envelope. Loud effects turn the music down
-//   ("ducking") while they play.
+// audio.c -- the music and sound effect synth (DAC wiring is in main.c).
+// DMA plays one buffer to the DAC at 25 kHz while an interrupt refills the other.
+// Each sample mixes 4 music voices and up to 3 sound effects, and loud effects
+// turn the music down for a moment so you can hear them.
 #include "audio.h"
 
 #include <math.h>

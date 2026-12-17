@@ -1,5 +1,5 @@
-// link.h - everything BOTH boards must agree on: Wi-Fi settings, role jumper, and the packet layout.
-// Both boards run the same program, so this file can never get out of sync between them.
+// link.h -- everything both boards have to agree on: Wi-Fi settings, the role jumper, and
+// the packet layout. Both boards build from the same code, so this can't get out of sync.
 #ifndef LINK_H
 #define LINK_H
 
@@ -24,7 +24,7 @@ typedef struct {
     uint32_t sample_us;    // slingshot's clock (us) when that load cell reading was taken
     int32_t  cell1;        // load cell 1, counts, tared at slingshot power-up
     int32_t  cell2;        // load cell 2, counts, tared at slingshot power-up
-    float    angle_deg;    // IMU complementary-filter angle, relative to how it was held at power-up
+    float    angle_deg;    // filtered IMU angle (0 = pouch level)
     uint8_t  imu_ok;       // 1 if the MPU6050 answered at power-up
     uint8_t  cell1_ok;     // 1 if HX711 #1 answered at power-up
     uint8_t  cell2_ok;     // 1 if HX711 #2 answered at power-up
