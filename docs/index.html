@@ -496,14 +496,20 @@
     <p>Early in testing, frequent pulses from the slingshot’s vibration motor coincided with repeated disconnects. We suspected that the motor’s current draw was affecting the controller’s supply. We reduced how often the motor ran and used short pulses for feedback. The console plays the sound effects separately through its speaker.</p>
 
     <h3>AI Use</h3>
-    <p>We used generative AI to write the initial physics engine and parts of the graphics code, including the shading and character animations. We developed the Wi-Fi link, load-cell interface, IMU processing, and vibration controls. During integration, we reviewed the code, simplified sections, and added comments. We also used ChatGPT to trace how the firmware works and to help draft, edit, and format this report.</p>
+    <p>We used AI for the VGA graphics and animations, the physics simulation, and the sound generation for our background music and sound effects. We also used AI as a debugging tool when the Wi-Fi link between the two Picos dropped. At one point we were losing the connection constantly, and AI suggested the cause was our physical hardware rather than the code. In another case, the link dropped whenever the vibration motor ran at full strength. AI suggested the motor was drawing too much current from the same supply as the Pico, so the firmware now has a <code>MOTOR_MAX</code> setting that caps how hard the motor runs. The prompts below are summarized.</p>
+    <div class="table-wrap"><table><caption>Table 4. AI prompt log.</caption><thead><tr><th scope="col">#</th><th scope="col">Prompt</th><th scope="col">Files (approx. lines)</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>&ldquo;Make a realistic slingshot game displayed on the VGA screen using our starter code. Take angle and power from serial input. Include a hardcoded level with stone blocks, wooden logs, and ice.&rdquo;</td><td><code>physics.c/.h</code> (~750), <code>render.c/.h</code> and <code>gfx.c/.h</code> (~1,380), <code>game.c/.h</code> (~380)</td></tr>
+<tr><th scope="row">2</th><td>Several follow-ups on the physics: &ldquo;blocks should tip and fall realistically,&rdquo; &ldquo;ice should break more easily than stone,&rdquo; and fixes for pieces left floating after their support broke.</td><td><code>physics.c</code></td></tr>
+<tr><th scope="row">3</th><td>Several follow-ups on the graphics: &ldquo;draw the bird as a rooster,&rdquo; &ldquo;add a background,&rdquo; &ldquo;add debris and score popups,&rdquo; and &ldquo;show an aiming arc.&rdquo;</td><td><code>render.c</code>, <code>gfx.c</code></td></tr>
+<tr><th scope="row">4</th><td>&ldquo;Build on our Lab 2 DAC streaming code to add music and sound effects.&rdquo;</td><td><code>audio.c/.h</code> (~530)</td></tr>
+</tbody></table></div>
 
     <h2 id="results">Results</h2>
     <h3>Subsystem Verification</h3>
     <p>We first tested the two load cells separately. We could see both readings over USB serial, so we could pull on one band at a time and check that its reading changed. We then tilted the holder to check the IMU. Testing each sensor on the breadboards made it easier to trace a problem to a particular device or wire before we soldered everything together.</p>
     <p>In parallel, we tested the game by typing an angle and power into the serial console. We could repeat the same shot while working on the physics and graphics. The <a href="#gameplay-preview">photo in the introduction</a> shows the aiming preview during a serial test. Once both sides worked independently, we used the slingshot to aim and release a shot over Wi-Fi.</p>
 
-    <div class="table-wrap"><table><caption>Table 4. Functional checks during development.</caption><thead><tr><th scope="col">Stage</th><th scope="col">What we checked</th><th scope="col">What we learned</th></tr></thead><tbody>
+    <div class="table-wrap"><table><caption>Table 5. Functional checks during development.</caption><thead><tr><th scope="col">Stage</th><th scope="col">What we checked</th><th scope="col">What we learned</th></tr></thead><tbody>
 <tr><th scope="row">Serial prototype</th><td>Changed aim and launched a bird using serial commands.</td><td>The game could simulate a shot independently of the physical controller.</td></tr>
 <tr><th scope="row">First load cell</th><td>Applied tension to its band and checked the corresponding reading.</td><td>The first bridge and HX711 responded to pull.</td></tr>
 <tr><th scope="row">Second load cell</th><td>Checked the second channel independently before combining the counts.</td><td>Both sides contributed a usable signal.</td></tr>
@@ -520,7 +526,7 @@
 
     <h3>Execution Timing</h3>
     <div class="table-wrap"><table>
-      <caption>Table 5. Nominal rates and time intervals from the firmware.</caption>
+      <caption>Table 6. Nominal rates and time intervals from the firmware.</caption>
       <thead><tr><th scope="col">Operation</th><th scope="col">Nominal setting</th><th scope="col">Timing implication</th></tr></thead>
       <tbody>
         <tr><th scope="row">IMU polling</th><td>1 kHz target</td><td>Approximately 1 ms between scheduled polls</td></tr>
@@ -531,7 +537,7 @@
         <tr><th scope="row">Audio</th><td>25,000 samples/s, 256 samples per buffer</td><td>10.24 ms per buffer at the configured clock</td></tr>
       </tbody>
     </table></div>
-    <p>Table 5 gives the rates set in the firmware. The load cells can take about 100 ms to produce a new reading, even though we send a packet every 10 ms. This helps explain why the screen can follow a quick change in tilt before the game recognizes a release.</p>
+    <p>Table 6 gives the rates set in the firmware. The load cells can take about 100 ms to produce a new reading, even though we send a packet every 10 ms. This helps explain why the screen can follow a quick change in tilt before the game recognizes a release.</p>
     <h3>Aiming and Trajectory Accuracy</h3>
     <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. After launch, the game plots the rooster’s actual position until its first contact and keeps that dotted trail visible until the next shot. This gives the player time to see where the shot went and adjust their next attempt.</p>
     <p>The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview. We checked this qualitatively and did not measure angle error, calibrate force with known weights, or record the difference between the two paths.</p>
@@ -4890,7 +4896,7 @@ pico_add_extra_outputs(pico_angry_birds)
 
     <h2 id="cost">Appendix E: Parts and Cost</h2>
     <div class="table-wrap"><table class="cost">
-      <caption>Table 6. Project purchases and lab-supplied parts.</caption>
+      <caption>Table 7. Project purchases and lab-supplied parts.</caption>
       <thead><tr><th scope="col">Component</th><th scope="col">Quantity</th><th scope="col">Total cost</th></tr></thead>
       <tbody>
         <tr><th scope="row">Load cells</th><td>2</td><td>$7.88</td></tr>
