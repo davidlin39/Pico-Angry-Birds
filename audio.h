@@ -26,6 +26,8 @@ void audio_init(void);
 
 void music_play(const song_t *song);  // starts from the top, loops forever
 
+extern const song_t song_happy;  // upbeat background loop, ~26 s
+
 // ---- sound effects ----
 typedef enum {
     SFX_THWANG,       // slingshot band snaps

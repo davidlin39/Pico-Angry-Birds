@@ -6,10 +6,10 @@
 #include "render.h"
 #include "gfx.h"
 #include "game.h"
-#include "fx.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #define OUTLINE BLACK
 
@@ -388,7 +388,7 @@ static void star(float cx, float cy, float R, bool earned) {
 #define HUD_BAR_H  15
 
 // The parts of the display that never change. These are painted into the
-// scenery cache once (see background.c) instead of being redrawn every frame.
+// scenery cache once (see Scenery below) instead of being redrawn every frame.
 void render_hud_static(void) {
     gfx_text_outlined(14, 10, "SCORE", 1, YELLOW, OUTLINE);
     gfx_text_outlined(14, 50, "ROOSTERS USED", 1, WHITE, OUTLINE);
@@ -512,4 +512,559 @@ void render_scene(const scene_t *s, char *framebuffer) {
 
     draw_hud(s);
     if (s->clear_frames >= 0) draw_level_clear(s);
+}
+
+// =====================================================================
+// Scenery
+// =====================================================================
+// The static scenery (sky, sun, clouds, mountains, hills, ground
+// and the wooden slingshot frame).
+//
+// It never changes, so it is painted once into an off-screen copy and then
+// block-copied to the screen every frame. That makes it nearly free per frame,
+// which is why it can afford per-pixel shading.
+
+static char bg_cache[GFX_BUF_BYTES];
+
+
+// ---------------------------------------------------------------------
+// Sky
+// ---------------------------------------------------------------------
+static void sky(void) {
+    // deep blue overhead, fading to a pale haze at the horizon
+    for (int y = 0; y < GROUND_Y; y++) {
+        if (y < 210) gfx_hspan_mix(0, GFX_W - 1, y, BLUE, LIGHT_BLUE, 2 + y * 14 / 210);
+        else         gfx_hspan_mix(0, GFX_W - 1, y, LIGHT_BLUE, WHITE, (y - 210) * 9 / (GROUND_Y - 210));
+    }
+}
+
+static void sun(float cx, float cy) {
+    // soft glow, then the disc
+    for (int y = (int)cy - 52; y <= (int)cy + 52; y++) {
+        for (int x = (int)cx - 52; x <= (int)cx + 52; x++) {
+            float d = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy));
+            if (d < 50.0f) gfx_px_blend(x, y, d < 34.0f ? YELLOW : WHITE, (int)(11.0f * (1.0f - d / 50.0f)));
+        }
+    }
+    gfx_disc(cx, cy, 21, ORANGE);
+    gfx_disc(cx, cy, 19, YELLOW);
+    gfx_disc_blend(cx - 5, cy - 6, 9, WHITE, 9);
+}
+
+// A soft blob lit from above: `top` color fading into `bottom` color.
+static void lit_blob(float cx, float cy, float rx, float ry, char top, char bottom, int max_level) {
+    for (int y = (int)ceilf(cy - ry); y <= (int)floorf(cy + ry); y++) {
+        float t = (y - cy) / ry;                       // -1 top .. +1 bottom
+        float half = rx * sqrtf(1.0f - t * t);
+        int level = (int)((t + 0.15f) * max_level);    // shading starts just above the middle
+        gfx_hspan_mix(gfx_round(cx - half), gfx_round(cx + half), y, top, bottom, level < 0 ? 0 : level);
+    }
+}
+
+static void cloud(float x, float y, float s) {
+    lit_blob(x - 22 * s, y + 2 * s, 16 * s, 10 * s, WHITE, LIGHT_BLUE, 8);
+    lit_blob(x + 24 * s, y + 3 * s, 15 * s,  9 * s, WHITE, LIGHT_BLUE, 8);
+    lit_blob(x - 6 * s,  y - 7 * s, 17 * s, 14 * s, WHITE, LIGHT_BLUE, 6);
+    lit_blob(x + 10 * s, y - 3 * s, 14 * s, 12 * s, WHITE, LIGHT_BLUE, 6);
+    lit_blob(x,          y + 5 * s, 30 * s,  8 * s, WHITE, LIGHT_BLUE, 9);
+}
+
+// ---------------------------------------------------------------------
+// Land
+// ---------------------------------------------------------------------
+
+// Hazy far-off mountain ridge.
+static void mountains(void) {
+    for (int x = 0; x < GFX_W; x++) {
+        float h = 78.0f + 26.0f * sinf(x * 0.0125f + 0.6f) + 15.0f * sinf(x * 0.031f + 2.1f)
+                + 7.0f * sinf(x * 0.071f + 4.0f);
+        int top = GROUND_Y - (int)h;
+        for (int y = top; y < GROUND_Y; y++) {
+            int depth = y - top;
+            if (depth < 2)       gfx_px_mix(x, y, LIGHT_BLUE, WHITE, 6);          // lit rim
+            else                 gfx_px_mix(x, y, LIGHT_BLUE, BLUE, 5 + (depth > 40 ? 0 : (40 - depth) / 8));
+        }
+    }
+}
+
+// Rounded grassy hill sitting on the ground line, lit from the upper left.
+static void hill(float cx, float rx, float ry, char dark, char mid, char light) {
+    for (int y = GROUND_Y - (int)ry; y < GROUND_Y; y++) {
+        float ny = (y - GROUND_Y) / ry;                 // -1 top .. 0 base
+        float half = rx * sqrtf(1.0f - ny * ny);
+        for (int x = (int)(cx - half); x <= (int)(cx + half); x++) {
+            float nx = (x - cx) / rx;
+            float light_amt = -0.55f * nx - 0.85f * ny - 0.15f;   // facing up-left = bright
+            int k = (int)(light_amt * 24.0f);
+            if (k >= 8)      gfx_px_mix(x, y, mid, light, k - 8 > 12 ? 12 : k - 8);
+            else if (k >= 0) gfx_px(x, y, mid);
+            else             gfx_px_mix(x, y, mid, dark, -k > 14 ? 14 : -k);
+        }
+    }
+}
+
+static void bush(float cx, float base_y, float r) {
+    hill(cx - r * 0.7f, r * 0.8f, r * 0.8f, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    hill(cx + r * 0.7f, r * 0.8f, r * 0.75f, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    hill(cx, r, r * 1.15f, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    (void)base_y;
+}
+
+#define GRASS_H 15   // depth of the grass strip below GROUND_Y
+
+static void ground(void) {
+    // dirt: brown (orange + black dither), darker with depth, with wavy layers
+    for (int y = GROUND_Y; y < GFX_H_PX; y++) {
+        for (int x = 0; x < GFX_W; x++) {
+            int depth = y - GROUND_Y;
+            float wave = 3.0f * sinf(x * 0.021f + depth * 0.05f) + 2.0f * sinf(x * 0.057f);
+            int band = ((int)(depth + wave) / 11) & 1;
+            int level = 5 + depth / 9 + band * 2;
+            if ((hash((unsigned)(x * 7919 + y * 104729)) & 31) == 0) level += 4;   // grit
+            gfx_px_mix(x, y, DARK_ORANGE, BLACK, level > 13 ? 13 : level);
+        }
+    }
+    // pebbles
+    for (unsigned i = 0; i < 26; i++) {
+        unsigned h = hash(i + 91);
+        float x = (float)(h % GFX_W), y = (float)(GROUND_Y + GRASS_H + 6 + (h >> 10) % 34);
+        float rx = 2.5f + (float)((h >> 20) % 4), ry = rx * 0.6f;
+        gfx_ellipse(x, y + 1, rx + 1, ry + 1, BLACK);
+        gfx_ellipse(x, y, rx, ry, (h >> 24) & 1 ? ORANGE : DARK_ORANGE);
+    }
+
+    // grass strip: bright on top, darker lower down, ragged bottom edge
+    for (int x = 0; x < GFX_W; x++) {
+        int ragged = (int)(hash((unsigned)x / 3 + 500) % 5);
+        int bottom = GROUND_Y + GRASS_H - 3 + ragged;
+        for (int y = GROUND_Y; y <= bottom; y++) {
+            int depth = y - GROUND_Y;
+            if (y >= bottom - 1)   gfx_px(x, y, DARK_GREEN);
+            else if (depth < 4)    gfx_px_mix(x, y, GREEN, MED_GREEN, depth * 2);
+            else                   gfx_px_mix(x, y, MED_GREEN, DARK_GREEN, (depth - 4) * 16 / GRASS_H);
+        }
+        gfx_px_blend(x, bottom + 1, BLACK, 10);    // shadow under the turf
+        gfx_px_blend(x, bottom + 2, BLACK, 5);
+    }
+    // blades sticking up behind the play field
+    for (int x = 0; x < GFX_W; x++) {
+        int h = render_grass_blade(x) + 2;
+        for (int k = 1; k <= h; k++) gfx_px(x, GROUND_Y - k, ((x >> 1) & 1) ? GREEN : MED_GREEN);
+    }
+}
+
+int render_grass_blade(int x) {
+    unsigned h = hash((unsigned)(x / 2) + 77);
+    return (h % 7 == 0) ? 4 : (int)(h % 3);
+}
+
+// ---------------------------------------------------------------------
+// Slingshot frame (the bands and pouch move, so they are drawn each frame)
+// ---------------------------------------------------------------------
+#define WOOD_COLOR  DARK_ORANGE
+#define WOOD_SHINE  ORANGE
+#define TRUNK_R 7
+
+static void arm(float side, float r, char c) {   // side = -1 left, +1 right
+    const float ex = SLING_X + side * (SLING_ARM_DX - 3), ey = SLING_FORK_Y - 14;
+    const float tx = SLING_X + side * SLING_ARM_DX,       ty = SLING_FORK_Y - SLING_ARM_DY;
+    gfx_capsule(SLING_X, SLING_FORK_Y + 2, ex, ey, r, c);
+    gfx_capsule(ex, ey, tx, ty, r, c);
+}
+
+static void knob(float side, float r, char c) {
+    gfx_disc(SLING_X + side * SLING_ARM_DX, SLING_FORK_Y - SLING_ARM_DY - 1, r, c);
+}
+
+static void grass_tuft(float x, float h, float lean) {
+    const float y = GROUND_Y + 4;
+    gfx_tri(x - 3.0f, y, x + 3.0f, y, x + lean, y - h, OUTLINE);
+    gfx_tri(x - 1.8f, y, x + 1.8f, y, x + lean, y - h + 2, GREEN);
+}
+
+static void slingshot_frame(void) {
+    const float X = SLING_X, F = SLING_FORK_Y;
+    const float base_y = GROUND_Y + 4;
+    const float tip_y  = F - SLING_ARM_DY;
+    const float lx = X - SLING_ARM_DX, rx = X + SLING_ARM_DX;
+
+    // soft shadow on the grass
+    for (int y = GROUND_Y + 2; y <= GROUND_Y + 9; y++) {
+        float t = (y - (GROUND_Y + 5.5f)) / 4.0f;
+        float half = 26.0f * sqrtf(1.0f - t * t);
+        gfx_hspan_blend((int)(X + 6 - half), (int)(X + 6 + half), y, DARK_GREEN, 9);
+    }
+
+    // all outlines first, then all fills, so the joints are seamless
+    gfx_capsule(X, base_y, X, F, TRUNK_R + 2, OUTLINE);
+    arm(-1, ARM_R + 2, OUTLINE);
+    arm(+1, ARM_R + 2, OUTLINE);
+    knob(-1, ARM_R + 3, OUTLINE);
+    knob(+1, ARM_R + 3, OUTLINE);
+
+    gfx_capsule(X, base_y, X, F, TRUNK_R, WOOD_COLOR);
+    arm(-1, ARM_R, WOOD_COLOR);
+    arm(+1, ARM_R, WOOD_COLOR);
+    knob(-1, ARM_R + 1, WOOD_COLOR);
+    knob(+1, ARM_R + 1, WOOD_COLOR);
+
+    // shaded right side (orange + black dither = brown), shiny left side
+    for (int y = (int)F - 2; y <= (int)base_y - 2; y++) gfx_hspan_blend((int)X + 3, (int)X + 6, y, BLACK, 6);
+    gfx_capsule(X - 3.5f, base_y - 6, X - 3.5f, F - 2, 1.5f, WOOD_SHINE);
+    for (int s = -1; s <= 1; s += 2) {
+        float ex = X + s * (SLING_ARM_DX - 3) - 2.5f, ey = F - 14;
+        gfx_capsule(ex, ey, X + s * SLING_ARM_DX - 2.5f, tip_y, 1.2f, WOOD_SHINE);
+        gfx_disc(X + s * SLING_ARM_DX - 2, tip_y - 3, 1.8f, WOOD_SHINE);
+    }
+
+    // wood knot
+    gfx_ellipse(X + 2, base_y - 22, 2.5f, 3.5f, OUTLINE);
+    gfx_ellipse(X + 2, base_y - 22, 1.2f, 2.0f, WOOD_SHINE);
+
+    // rope wrapped around the fork
+    for (int i = 0; i < 3; i++) {
+        float y = F + 4 + i * 5;
+        gfx_capsule(X - TRUNK_R - 1, y + 2, X + TRUNK_R + 1, y - 2, 2.6f, OUTLINE);
+    }
+    for (int i = 0; i < 3; i++) {
+        float y = F + 4 + i * 5;
+        gfx_capsule(X - TRUNK_R, y + 2, X + TRUNK_R, y - 2, 1.4f, YELLOW);
+    }
+
+    // band ties under each knob
+    gfx_capsule(lx - ARM_R - 1, tip_y + 4, lx + ARM_R + 1, tip_y + 4, 1.6f, OUTLINE);
+    gfx_capsule(rx - ARM_R - 1, tip_y + 4, rx + ARM_R + 1, tip_y + 4, 1.6f, OUTLINE);
+
+    grass_tuft(X - 14, 9, -2);
+    grass_tuft(X - 10, 13, -1);
+    grass_tuft(X + 10, 13, 1);
+    grass_tuft(X + 14, 9, 2);
+}
+
+// ---------------------------------------------------------------------
+// Build + blit
+// ---------------------------------------------------------------------
+void render_background_build(void) {
+    char *saved = gfx_get_target();
+    gfx_target(bg_cache);
+
+    sky();
+    sun(338, 62);
+    cloud(120, 108, 1.15f);
+    cloud(520, 120, 1.25f);
+    cloud(255, 170, 0.70f);
+    cloud(620, 62, 0.85f);
+    cloud(30, 215, 0.60f);
+
+    mountains();
+
+    // back row of hills (darker), then the front row
+    hill(330, 150, 62, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    hill(610, 170, 74, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    hill(40, 130, 50, DARK_GREEN, DARK_GREEN, MED_GREEN);
+    hill(190, 175, 44, DARK_GREEN, MED_GREEN, GREEN);
+    hill(480, 215, 52, DARK_GREEN, MED_GREEN, GREEN);
+    hill(700, 130, 40, DARK_GREEN, MED_GREEN, GREEN);
+    bush(262, GROUND_Y, 13);
+    bush(22, GROUND_Y, 16);
+    bush(632, GROUND_Y, 14);
+
+    ground();
+    slingshot_frame();
+    render_hud_static();
+
+    gfx_target(saved);
+}
+
+void render_background_blit(void) {
+    memcpy(gfx_get_target(), bg_cache, GFX_BUF_BYTES);
+}
+
+// =====================================================================
+// Effects
+// =====================================================================
+// Particles and score popups: debris, dust, feathers, smoke puffs.
+// Visual only -- none of this affects the physics.
+
+typedef enum {
+    P_SPLINTER,   // wood: spinning sliver
+    P_SHARD,      // ice: spinning triangle
+    P_CHUNK,      // stone: spinning little block
+    P_PUFF,       // smoke / dust: growing, fading cloud
+    P_FEATHER,    // bird feather: flutters down
+    P_SPARK,      // impact star: quick flash
+    P_BIT,        // round blob (pig bits)
+} ptype_t;
+
+typedef struct {
+    unsigned char alive, type, color;
+    short life, max_life;        // frames left / total
+    float x, y, vx, vy;          // px, px/frame
+    float angle, spin;           // rad, rad/frame
+    float size;
+} particle_t;
+
+typedef struct {
+    short life;
+    short points, scale;
+    float x, y;
+} popup_t;
+
+#define MAX_PARTICLES 64     // was 128; halved to make RAM for Wi-Fi
+#define MAX_POPUPS    8
+#define POPUP_FRAMES  55
+
+static particle_t parts[MAX_PARTICLES];
+static popup_t popups[MAX_POPUPS];
+
+// ---------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------
+static unsigned rng_state = 0x1234abcdU;
+static unsigned rnd(void) {
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 17;
+    rng_state ^= rng_state << 5;
+    return rng_state;
+}
+static float frand(float lo, float hi) {            // uniform in [lo, hi)
+    return lo + (hi - lo) * (float)(rnd() & 0xFFFF) * (1.0f / 65536.0f);
+}
+
+static particle_t *spawn(ptype_t type, float x, float y, float vx, float vy, int life, float size, char color) {
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        particle_t *p = &parts[i];
+        if (p->alive) continue;
+        p->alive = 1; p->type = (unsigned char)type; p->color = (unsigned char)color;
+        p->life = p->max_life = (short)life;
+        p->x = x; p->y = y; p->vx = vx; p->vy = vy;
+        p->angle = frand(0.0f, 6.28f);
+        p->spin = frand(-0.35f, 0.35f);
+        p->size = size;
+        return p;
+    }
+    return 0;
+}
+
+// One piece of debris in the style of a material.
+static void debris(material_t mat, float x, float y, float vx, float vy) {
+    switch (mat) {
+    case MAT_WOOD:
+        spawn(P_SPLINTER, x, y, vx, vy, (int)frand(28, 50), frand(3.0f, 6.5f), (rnd() & 1) ? DARK_ORANGE : ORANGE);
+        break;
+    case MAT_ICE:
+        spawn(P_SHARD, x, y, vx, vy, (int)frand(24, 44), frand(2.5f, 5.0f), (rnd() & 1) ? CYAN : WHITE);
+        break;
+    case MAT_STONE:
+        spawn(P_CHUNK, x, y, vx, vy, (int)frand(30, 52), frand(1.8f, 3.6f), WHITE);
+        break;
+    case MAT_PIG:
+        spawn(P_BIT, x, y, vx, vy, (int)frand(22, 40), frand(1.5f, 3.0f), GREEN);
+        break;
+    default:
+        break;
+    }
+}
+
+// ---------------------------------------------------------------------
+// Spawning
+// ---------------------------------------------------------------------
+void fx_reset(void) {
+    for (int i = 0; i < MAX_PARTICLES; i++) parts[i].alive = 0;
+    for (int i = 0; i < MAX_POPUPS; i++) popups[i].life = 0;
+}
+
+void fx_popup(float x, float y, int points, int scale) {
+    for (int i = 0; i < MAX_POPUPS; i++) {
+        if (popups[i].life > 0) continue;
+        popups[i].life = POPUP_FRAMES;
+        popups[i].points = (short)points;
+        popups[i].scale = (short)scale;
+        popups[i].x = x; popups[i].y = y;
+        return;
+    }
+}
+
+void fx_on_event(const event_t *e) {
+    switch (e->kind) {
+    case EV_BLOCK_BREAK: {
+        // scatter pieces from all over the block, carrying some of its motion
+        float co = cosf(e->angle), si = sinf(e->angle);
+        int n = 6 + (int)(e->hw * e->hh / 40.0f);
+        if (n > 14) n = 14;
+        for (int i = 0; i < n; i++) {
+            float lx = frand(-e->hw, e->hw), ly = frand(-e->hh, e->hh);
+            float x = e->x + lx * co - ly * si, y = e->y + lx * si + ly * co;
+            debris(e->mat, x, y,
+                   e->vx / 120.0f + frand(-2.2f, 2.2f), e->vy / 120.0f + frand(-3.2f, 0.8f));
+        }
+        spawn(P_PUFF, e->x, e->y, 0, -0.2f, 16, 5.0f, WHITE);
+        break;
+    }
+    case EV_PIG_POP: {
+        for (int i = 0; i < 8; i++) {                 // ring of smoke
+            float a = i * 0.785f + frand(-0.2f, 0.2f);
+            spawn(P_PUFF, e->x + cosf(a) * e->hw * 0.4f, e->y + sinf(a) * e->hw * 0.4f,
+                  cosf(a) * 1.3f, sinf(a) * 1.3f - 0.2f, (int)frand(18, 26), 4.0f, WHITE);
+        }
+        for (int i = 0; i < 7; i++) debris(MAT_PIG, e->x, e->y, frand(-2.5f, 2.5f), frand(-3.5f, 0.5f));
+        for (int i = 0; i < 4; i++) spawn(P_SPARK, e->x + frand(-8, 8), e->y + frand(-8, 8), 0, 0, 10, 5.0f, YELLOW);
+        break;
+    }
+    case EV_HIT: {
+        int n = (int)(e->strength / 7.0f);
+        if (n > 4) n = 4;
+        material_t chip = e->mat;
+        if (chip == MAT_BIRD || chip == MAT_GROUND || chip == MAT_PIG) chip = e->other;
+        for (int i = 0; i < n; i++) {
+            debris(chip, e->x, e->y, e->vx / 160.0f + frand(-1.6f, 1.6f), e->vy / 160.0f + frand(-2.4f, 0.4f));
+        }
+        if (e->mat == MAT_BIRD || e->other == MAT_BIRD) {
+            spawn(P_SPARK, e->x, e->y, 0, 0, 8, 6.0f, WHITE);
+            int feathers = e->strength > 12.0f ? 3 : 1;
+            for (int i = 0; i < feathers; i++) {
+                spawn(P_FEATHER, e->x, e->y, frand(-1.5f, 1.5f), frand(-2.0f, -0.4f), (int)frand(45, 70), 3.5f, RED);
+            }
+        }
+        if (e->mat == MAT_GROUND || e->other == MAT_GROUND) {
+            for (int i = 0; i < 2; i++) {
+                spawn(P_PUFF, e->x + frand(-6, 6), GROUND_Y - 2, frand(-0.8f, 0.8f), frand(-0.6f, -0.1f), 18, 3.0f, WHITE);
+            }
+        }
+        break;
+    }
+    }
+}
+
+void fx_bird_poof(float x, float y) {
+    for (int i = 0; i < 6; i++) {
+        float a = i * 1.047f;
+        spawn(P_PUFF, x, y, cosf(a) * 1.0f, sinf(a) * 1.0f - 0.2f, 18, 4.0f, WHITE);
+    }
+    for (int i = 0; i < 6; i++) {
+        spawn(P_FEATHER, x, y, frand(-2.0f, 2.0f), frand(-2.6f, -0.6f), (int)frand(50, 80), 3.5f, RED);
+    }
+}
+
+// ---------------------------------------------------------------------
+// Update
+// ---------------------------------------------------------------------
+void fx_update(void) {
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        particle_t *p = &parts[i];
+        if (!p->alive) continue;
+        if (--p->life <= 0) { p->alive = 0; continue; }
+
+        switch (p->type) {
+        case P_PUFF:
+            p->vx *= 0.92f; p->vy *= 0.92f;
+            p->size += 0.28f;
+            break;
+        case P_SPARK:
+            break;
+        case P_FEATHER:
+            p->vy += 0.035f;                                  // very light
+            p->vx = p->vx * 0.95f + 0.25f * sinf(p->life * 0.25f);   // side-to-side flutter
+            if (p->vy > 0.9f) p->vy = 0.9f;
+            p->angle += 0.12f * sinf(p->life * 0.2f);
+            break;
+        default:                                              // solid debris
+            p->vy += 0.16f;
+            p->angle += p->spin;
+            if (p->y > GROUND_Y - 1 && p->vy > 0.0f) {        // bounce off the ground, then slide
+                p->y = GROUND_Y - 1;
+                p->vy = -p->vy * 0.35f;
+                p->vx *= 0.6f;
+                p->spin *= 0.5f;
+            }
+            break;
+        }
+        p->x += p->vx;
+        p->y += p->vy;
+        if (p->x < -20 || p->x > GFX_W + 20 || p->y > GFX_H_PX + 20) p->alive = 0;
+    }
+
+    for (int i = 0; i < MAX_POPUPS; i++) {
+        if (popups[i].life > 0) {
+            popups[i].life--;
+            popups[i].y -= popups[i].life > POPUP_FRAMES - 12 ? 1.6f : 0.35f;   // jump up, then drift
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Draw
+// ---------------------------------------------------------------------
+static void outline_poly(const float (*q)[2], int n) {
+    for (int i = 0; i < n; i++) {
+        int j = (i + 1) % n;
+        gfx_line(gfx_round(q[i][0]), gfx_round(q[i][1]), gfx_round(q[j][0]), gfx_round(q[j][1]), BLACK);
+    }
+}
+
+void fx_draw(void) {
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        const particle_t *p = &parts[i];
+        if (!p->alive) continue;
+        float co = cosf(p->angle), si = sinf(p->angle), s = p->size;
+        float left = (float)p->life / (float)p->max_life;    // 1 = fresh, 0 = gone
+
+        switch (p->type) {
+        case P_SPLINTER: {
+            float dx = co * s, dy = si * s;
+            gfx_capsule(p->x - dx, p->y - dy, p->x + dx, p->y + dy, 2.0f, BLACK);
+            gfx_capsule(p->x - dx, p->y - dy, p->x + dx, p->y + dy, 1.0f, (char)p->color);
+            break;
+        }
+        case P_SHARD: {
+            const float q[3][2] = {
+                {p->x + co * s * 1.4f, p->y + si * s * 1.4f},
+                {p->x - co * s - si * s * 0.7f, p->y - si * s + co * s * 0.7f},
+                {p->x - co * s + si * s * 0.7f, p->y - si * s - co * s * 0.7f},
+            };
+            gfx_tri(q[0][0], q[0][1], q[1][0], q[1][1], q[2][0], q[2][1], (char)p->color);
+            outline_poly(q, 3);
+            break;
+        }
+        case P_CHUNK: {
+            const float q[4][2] = {
+                {p->x + (co - si) * s, p->y + (si + co) * s}, {p->x + (-co - si) * s, p->y + (-si + co) * s},
+                {p->x + (-co + si) * s, p->y + (-si - co) * s}, {p->x + (co + si) * s, p->y + (si - co) * s},
+            };
+            gfx_quad_mix(q, WHITE, BLACK, 7);
+            outline_poly(q, 4);
+            break;
+        }
+        case P_PUFF:
+            gfx_disc_blend(p->x, p->y, s, (char)p->color, (int)(14.0f * left));
+            break;
+        case P_FEATHER:
+            gfx_ellipse_rot(p->x, p->y, s + 1.0f, s * 0.45f + 1.0f, co, si, BLACK);
+            gfx_ellipse_rot(p->x, p->y, s, s * 0.45f, co, si, (char)p->color);
+            break;
+        case P_SPARK: {
+            float r = s * (1.3f - left) + 2.0f;               // grows as it fades
+            for (int k = 0; k < 4; k++) {
+                float a = k * 0.785f + 0.39f;
+                gfx_line((int)(p->x - cosf(a) * r), (int)(p->y - sinf(a) * r),
+                         (int)(p->x + cosf(a) * r), (int)(p->y + sinf(a) * r), (char)p->color);
+            }
+            break;
+        }
+        case P_BIT:
+            gfx_disc(p->x, p->y, s + 1.0f, BLACK);
+            gfx_disc(p->x, p->y, s, (char)p->color);
+            break;
+        }
+    }
+
+    for (int i = 0; i < MAX_POPUPS; i++) {
+        const popup_t *u = &popups[i];
+        if (u->life <= 0) continue;
+        if (u->life < 10 && (u->life & 1)) continue;          // blink out at the end
+        char text[12];
+        snprintf(text, sizeof text, "%d", u->points);
+        int w = gfx_text_width(text, u->scale);
+        gfx_text_outlined((int)u->x - w / 2, (int)u->y, text, u->scale, u->scale > 1 ? YELLOW : WHITE, BLACK);
+    }
 }

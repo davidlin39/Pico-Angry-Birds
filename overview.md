@@ -26,23 +26,17 @@ Which core draws? Core 0. Which core calculates movement? Core 1. What physicall
 
 **main.c** — Boot, role selection, and the VGA frame loop. Look for `protothread_game()` and `core1_main()` for the handoff between cores.
 
-**game.c / game.h** — Aiming, launch, flight, and reload. Handles score, stars, and the effects triggered by physics events. `view = world` takes the snapshot used for drawing.
+**game.c / game.h** — Aiming, launch, flight, and reload. Also holds the level layout (`LEVEL_1`: the fort, block materials, and six pigs). Handles score, stars, and the effects triggered by physics events. `view = world` takes the snapshot used for drawing.
 
 **physics.c / physics.h** — `physics_launch()` sets the initial velocity. `find_contacts()` checks for collisions. `solve_contacts()` handles bounce, friction, and spin. `world_step()` moves bodies and applies damage.
-
-**levels.c / levels.h** — `LEVEL_1` defines the fort, block materials, and six pigs.
 
 **pt_cornell_rp2040_v1_4.h** — Runs the VGA game and serial tasks cooperatively on core 0.
 
 ## Handheld, input, and Wi-Fi
 
-**slingshot/sling_board.c** — Handheld wiring, load-cell calibration, sensor reads, UDP sending, and PWM vibration patterns.
-
-**slingshot/hx711.c / hx711.h** — Reads the signed 24-bit load-cell values.
+**slingshot/sling_board.c** — Handheld wiring, load-cell calibration, sensor reads, UDP sending, and PWM vibration patterns. Also contains the HX711 load-cell driver (reads the signed 24-bit values) and the IMU complementary filter (blends gyro and accelerometer readings to estimate tilt).
 
 **slingshot/mpu6050.c / mpu6050.h** — Configures the IMU and reads acceleration and angular rate over I²C.
-
-**slingshot/imu.c / imu.h** — Blends gyro and accelerometer readings to estimate tilt. Sets zero from the startup orientation.
 
 **slingshot/release.c / release.h** — Detects a quick drop in pull. A shot uses the recent peak power. A slow release fizzles.
 
@@ -56,13 +50,9 @@ Which core draws? Core 0. Which core calculates movement? Core 1. What physicall
 
 ## Graphics
 
-**render.c / render.h** — Draws the bird, blocks, pigs, aim dots, trail, and score. `draw_aim_arc()` previews the shot under gravity.
-
-**background.c** — Builds the scenery once and copies it into each new frame.
+**render.c / render.h** — Draws the bird, blocks, pigs, aim dots, trail, and score. `draw_aim_arc()` previews the shot under gravity. The Scenery section builds the background once and copies it into each new frame; the Effects section draws debris, dust, feathers, and floating points.
 
 **gfx.c / gfx.h** — Pixel packing, clipping, drawing shapes, text, and dithering.
-
-**fx.c / fx.h** — Debris, dust, feathers, and floating points.
 
 **VGA/vga16_graphics_v3.c / .h** — Sets up PIO and DMA. DMA feeds pixel data to PIO and swaps the draw and display buffers.
 
@@ -72,9 +62,7 @@ Which core draws? Core 0. Which core calculates movement? Core 1. What physicall
 
 ## Audio and build
 
-**audio.c / audio.h** — Synthesizes music and sound effects. DMA streams samples to the MCP4822 over SPI while an interrupt refills the other buffer.
-
-**songs.c / songs.h** — Notes and durations for melody, harmony, bass, and drums.
+**audio.c / audio.h** — Synthesizes music and sound effects. DMA streams samples to the MCP4822 over SPI while an interrupt refills the other buffer. The song's notes and durations (melody, harmony, bass, drums) are at the bottom of audio.c.
 
 **CMakeLists.txt / pico_sdk_import.cmake** — Find the Pico SDK, assemble the PIO programs, and build one UF2 for both boards.
 

@@ -46,7 +46,6 @@
 #include "slingshot/link.h"
 #include "wifi.h"
 #include "audio.h"
-#include "songs.h"
 
 // The buffer the VGA library wants us to draw into this frame (it swaps every frame).
 extern char *current_draw_buffer;

@@ -37,11 +37,10 @@ pico_generate_pio_header(pico_angry_birds ${CMAKE_CURRENT_LIST_DIR}/VGA/rgb.pio)
 
 # must match with executable name and source file names
 target_sources(pico_angry_birds PRIVATE
-               main.c game.c input.c physics.c levels.c
-               gfx.c background.c render.c fx.c
-               audio.c songs.c
-               slingshot/hx711.c
-               slingshot/imu.c slingshot/mpu6050.c
+               main.c game.c input.c physics.c
+               gfx.c render.c
+               audio.c
+               slingshot/mpu6050.c
                slingshot/release.c slingshot/sling_board.c
                wifi.c
                VGA/vga16_graphics_v3.c)
