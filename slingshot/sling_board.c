@@ -197,7 +197,6 @@ static void tare_cells(void) {
 //                The accelerometer can't tell gravity from your hand moving the slingshot, so
 //                moving it along a curve makes the accel angle wrong for a moment. Bigger = trust
 //                the gyro longer, so that motion barely shows up. Too big = slow to fix gyro drift.
-//                (was 0.1 s; try 0.3 to 1.0 s)
 #define ACCEL_TAU_S    0.0155f
 #define COMP_TAU_S     0.5f
 // ------------------------------------------

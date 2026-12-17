@@ -808,7 +808,7 @@ typedef struct {
     float x, y;
 } popup_t;
 
-#define MAX_PARTICLES 64     // was 128; halved to make RAM for Wi-Fi
+#define MAX_PARTICLES 64     // kept small to leave RAM for Wi-Fi
 #define MAX_POPUPS    8
 #define POPUP_FRAMES  55
 
