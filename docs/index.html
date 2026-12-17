@@ -539,8 +539,32 @@
     </table></div>
     <p>Table 6 gives the rates set in the firmware. The load cells can take about 100 ms to produce a new reading, even though we send a packet every 10 ms. This helps explain why the screen can follow a quick change in tilt before the game recognizes a release.</p>
     <h3>Aiming and Trajectory Accuracy</h3>
-    <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. After launch, the game plots the rooster’s actual position until its first contact and keeps that dotted trail visible until the next shot. This gives the player time to see where the shot went and adjust their next attempt.</p>
+    <p>We checked whether a shot followed the last steady aiming preview. As the bands snapped forward, the holder could rotate before the load cells reported the release. Holding the last steady aim and power during this brief interval prevented those movements from shifting the preview. While the player aims, the <a href="#gameplay-preview">dotted preview</a> estimates the rooster’s flight from the current angle and power. At launch, the game switches to a trail of the rooster’s actual positions. It stops adding dots at the first impact and leaves the trail visible through the collapse until the next rooster is ready. This gives the player time to see where the shot went and adjust their next attempt.</p>
     <p>The preview was accurate enough to guide aiming during play. It approximates the flight with larger time steps and leaves out drag, so a shot near the edge of a block can land slightly differently from the preview. We checked this qualitatively and did not measure angle error, calibrate force with known weights, or record the difference between the two paths.</p>
+    <h3>Gameplay and Level Clear</h3>
+    <p>Figures 8a and 8b show two moments from the same shot. In the first, the fort is still partly standing, but its supports are giving way. Blocks rotate and fall, knocking pigs into the air and causing further collisions after the rooster’s initial impact. By the second photo, much of the fort has collapsed. The crowned pig pops, and a 5,000-point popup appears beside the debris as the score rises from 10,800 to 15,800. The dotted trail is still visible, so the player can see how the rooster approached the fort while watching the collapse play out. Pigs below 60% of their maximum health show a purple bruise. A light hit can reduce a pig’s health without leaving a visible mark.</p>
+    <div class="photo-grid">
+    <figure class="photo">
+      <a href="images/ab_gameplay1.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_gameplay1.jpeg" width="2731" height="2048" alt="The fort tilting apart after the rooster hits, with pigs airborne and a dotted trail across the screen.">
+      </a>
+      <figcaption>Figure 8a. After the first shot, pigs are airborne as the fort starts to collapse. The dotted line shows the rooster’s path before impact.</figcaption>
+    </figure>
+    <figure class="photo">
+      <a href="images/ab_gameplay2.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_gameplay2.jpeg" width="3640" height="2730" alt="The structure falls farther and a 5,000-point popup appears among the blocks.">
+      </a>
+      <figcaption>Figure 8b. The crowned pig pops as the fort comes down, earning 5,000 points.</figcaption>
+    </figure>
+    </div>
+    <p>The level-clear screen shows the final score, the number of roosters used, and the star rating. In this run, we cleared all six pigs in four shots and earned three stars with a score of 34,500.</p>
+    <figure class="photo gameplay-preview">
+      <a href="images/ab_end_game.jpeg" title="Open full-size image">
+        <img loading="lazy" src="images/ab_end_game.jpeg" width="4032" height="3024" alt="Level Clear screen with three stars, a score of 34,500, and four roosters used.">
+      </a>
+      <figcaption>Figure 9. The level-clear screen awards three stars for clearing the level in four shots.</figcaption>
+    </figure>
+
     <h3>Safety and Usability</h3>
     <p>The game can be played with the holder empty. If a ping-pong ball is used during a demonstration, we recommend aiming into a catch net in a clear area, with the path kept free of people, equipment, and breakable objects.</p>
     <p>We printed the final frame with denser infill so it would better withstand the pull of the bands. We also switched to lighter bands. They made the controller easier to draw and reduced the load on the printed frame.</p>
