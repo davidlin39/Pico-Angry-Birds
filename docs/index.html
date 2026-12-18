@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pico de Gallo &middot; ECE 4760</title>
   <style>
-    /* colors taken from the game: sky, grass, the rooster's comb and beak */
+
     :root {
       --sky: #bfe6f7;
       --sky-deep: #2f7fb5;
@@ -32,7 +32,6 @@
 
     ::selection { background: #ffe28a; }
 
-    /* ---------- header: a strip of sky with grass along the bottom ---------- */
     .hero {
       background: var(--sky);
       border-bottom: 10px solid var(--grass);
@@ -57,7 +56,6 @@
     .subtitle { font-size: 19px; margin: 0 0 10px; color: #2c4a5e; }
     .authors { font-size: 15px; margin: 0; color: #4a6577; }
 
-    /* ---------- layout: contents on the left, report on the right ---------- */
     .page {
       max-width: 1040px;
       margin: 0 auto;
@@ -102,10 +100,9 @@
       nav { position: static; margin-bottom: 40px; }
     }
 
-    /* ---------- headings ---------- */
     h2, h3 { font-family: var(--round); line-height: 1.3; }
     h2 { font-size: 27px; margin: 72px 0 18px; color: #1f3a4d; }
-    h2::before {              /* small comb-red dot in front of each section title */
+    h2::before {
       content: "";
       display: inline-block;
       width: 10px;
@@ -121,7 +118,6 @@
     a { color: var(--sky-deep); text-underline-offset: 3px; text-decoration-color: var(--beak); }
     a:hover { color: var(--comb); }
 
-    /* ---------- figures ---------- */
     figure { margin: 32px 0; }
     figure img, figure video, figure iframe {
       display: block;
@@ -131,7 +127,6 @@
     }
     figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
 
-    /* callout box for key numbers or takeaways */
     .note {
       margin: 24px 0;
       padding: 14px 18px;
@@ -140,12 +135,10 @@
       border-radius: 0 8px 8px 0;
     }
 
-    /* ---------- tables ---------- */
     table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; background: #fff; }
     th, td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
     th { background: #e8f5e1; color: #2d5e24; font-family: var(--round); }
 
-    /* ---------- code ---------- */
     code, pre { font-family: ui-monospace, Consolas, "Courier New", monospace; }
     code { font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
     pre {
@@ -159,7 +152,6 @@
     }
     pre code { background: none; padding: 0; font-size: inherit; }
 
-    /* code dropdowns in the appendix */
     details { margin: 10px 0; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
     summary {
       cursor: pointer;
@@ -175,9 +167,6 @@
     details[open] summary { border-bottom: 1px solid var(--rule); }
     details pre { margin: 0; border-radius: 0; }
 
-
-
-    /* ---------- footer: grass again ---------- */
     footer {
       border-top: 10px solid var(--grass);
       box-shadow: 0 -6px 0 var(--grass-dark) inset;
@@ -206,7 +195,6 @@
     .photo-grid.variants .photo img { aspect-ratio: 4 / 5; }
     .photo-grid figure { margin: 0; min-width: 0; }
     .photo-grid.console { grid-template-columns: 1fr 1.45fr; }
-
 
     .schematic svg { display: block; width: 100%; height: auto; color: #1f3a4d; background: white; border: 1px solid var(--rule); border-radius: 8px; }
 
@@ -250,7 +238,6 @@
 
   <header class="hero">
     <div class="hero-inner">
-      <!-- the rooster, drawn in SVG so there is no image file to lose -->
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <g stroke="#2a2a2a" stroke-width="2.5" stroke-linejoin="round">
           <ellipse cx="20" cy="44" rx="15" ry="6" fill="#8b5a2b" transform="rotate(-40 20 44)"/>
@@ -425,7 +412,7 @@
     <p>Each load cell connects to its own HX711. When the player pulls back on the slingshot, each load cell produces a small voltage change. Its HX711 amplifies that signal and converts it to a digital reading. The controller Pico reads each HX711 through its own data and clock pins and communicates with the MPU6050 over I²C. The Pico uses the load-cell readings to determine how hard the player pulls and the MPU6050’s acceleration and angular velocity readings to estimate the holder’s tilt. It then sends both values to the console over Wi-Fi.</p>
     <p>The 2N3904 NPN BJT acts as a low-side switch, allowing GP12 to control the vibration motor with a small base current while the motor draws its operating current from the 5 V supply. When GP12 goes high, the transistor conducts and completes the motor’s path to ground. The 470 Ω resistor limits the base current to approximately 5.5 mA, based on the 3.3 V GPIO output and a typical 0.7 V base-to-emitter drop. When GP12 goes low, the transistor switches off and the 1N4001 flyback diode provides a path for the motor current to decay, limiting the voltage spike across the transistor. The controller peripherals share the Pico’s ground. The pin labels in the table refer to GPIO numbers.</p>
     <div class="table-wrap"><table>
-      <caption>Table 2. Slingshot controller connections from the firmware and load-cell board labels.</caption>
+      <caption>Table 2. Slingshot controller wiring.</caption>
       <thead><tr><th scope="col">Device</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
       <tbody>
         <tr><th scope="row">HX711 #1</th><td>DAT / SCK</td><td>GP2 / GP3</td></tr>
@@ -463,14 +450,14 @@
     </div>
     <p>The gameplay Pico sends each audio sample to an MCP4822 digital-to-analog converter (DAC) over SPI. The DAC converts digital samples into an analog signal, and the audio jack carries that signal to the speaker. We configured SPI0 to send each 16-bit word most significant bit first. Of the four control bits, the first selects channel A, the second is unused, the third sets unity gain, and the fourth enables the output. The remaining 12 bits contain the sample, giving us 4,096 possible output levels.</p>
     <div class="table-wrap"><table>
-      <caption>Table 3. VGA console connections from the firmware and VGA driver.</caption>
+      <caption>Table 3. Console wiring.</caption>
       <thead><tr><th scope="col">Peripheral</th><th scope="col">Signal</th><th scope="col">Connection</th></tr></thead>
       <tbody>
         <tr><th scope="row">Role select</th><td>GPIO28</td><td>Leave open for console mode (internal pull-up)</td></tr>
         <tr><th scope="row">VGA sync</th><td>HSYNC / VSYNC</td><td>GP16 / GP17</td></tr>
         <tr><th scope="row">VGA green</th><td>Low / high bit</td><td>GP18 through 470 Ω and GP19 through 330 Ω to green</td></tr>
         <tr><th scope="row">VGA blue / red</th><td>One bit each</td><td>GP20 / GP21, each through 330 Ω to its color input</td></tr>
-        <tr><th scope="row">MCP4822</th><td>CS / SCK / SDI</td><td>GP5 / GP6 / GP7 (SPI0). GP4 is configured as RX, but the DAC does not send readback</td></tr>
+        <tr><th scope="row">MCP4822</th><td>CS / SCK / SDI</td><td>GP5 / GP6 / GP7 (SPI0)</td></tr>
         <tr><th scope="row">Audio output</th><td>DAC channel A</td><td>Audio jack and speaker input, with shared console ground</td></tr>
         <tr><th scope="row">Serial debug</th><td>UART0 TX / RX</td><td>GP0 / GP1 to an optional USB–UART adapter, 115,200 baud</td></tr>
       </tbody>
@@ -491,7 +478,7 @@
     <p>We also had to decide which angle to use. If we used the latest angle as the bands snapped forward, the rooster could go somewhere different from where the player had aimed. When the aim jumps by more than 3° in one frame, we hold the last steady angle and power for 15 frames, about a quarter of a second. A release during that time uses the values shown by the dots. Otherwise, we use the angle and power saved at the peak of the pull.</p>
     <h3>Wireless Communication</h3>
     <p>The console creates its own Wi-Fi network, so we can play without an external router and avoid messy wiring. Every 10 ms, the connected slingshot sends a UDP packet containing the latest load-cell readings, tilt, and sensor status. We used UDP because the game needs the most recent aim. If a packet is lost, the next one brings the current readings, although a brief peak between packets can be missed.</p>
-    <p>The load cells update more slowly than the radio sends packets. To avoid counting the same reading several times, we include a sample number that changes whenever either HX711 has new data. The console uses the slingshot’s timestamp to measure the drop in pull, so the release window follows when the sample was taken.</p>
+    <p>The load cells update more slowly than the radio sends packets. To avoid counting the same reading several times, we include a sample number that changes whenever either HX711 has new data.</p>
     <p>For vibration, the console sends the most recent event back to the slingshot. It repeats the event with the same sequence number until another event occurs. This gives the controller several chances to receive a command while making the motor buzz just once.</p>
     <h3>Flight Simulation and Collision Response</h3>
     <p>While we aim, the game draws the dotted arc by stepping a virtual rooster forward under gravity. After release, the game uses the same starting position and velocity, then accounts for drag and collisions. At the maximum launch speed of 500 pixels/s, the rooster would initially travel about 8.3 pixels between collision checks if we checked only once per frame at 60 Hz. Dividing the frame into eight physics steps reduced this distance to about 1 pixel, making it less likely that the rooster would pass through a thin support between checks.</p>
@@ -4918,7 +4905,7 @@ pico_add_extra_outputs(pico_angry_birds)
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Team member</th><th scope="col">Contributions</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Sophia Chen (sjc364)</th><td>Documented the firmware architecture and game flow, prepared the system wiring diagram, and assembled the project report.<!-- Add other individual implementation and testing responsibilities here. --></td></tr>
+        <tr><th scope="row">Sophia Chen (sjc364)</th><td>Documented the firmware architecture and game flow, prepared the system wiring diagram, and assembled the project report.</td></tr>
         <tr><th scope="row">Stefanie Fan (sf646)</th><td>Firmware development, load-cell and IMU tuning, component soldering, and slingshot assembly.</td></tr>
         <tr><th scope="row">David Lin (dl2239)</th><td>CAD design of the slingshot and ball holder, plus hardware integration.</td></tr>
       </tbody>
